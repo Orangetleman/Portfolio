@@ -14,12 +14,14 @@ CREATE TABLE fiche (
                 CHECK (mise_en_avant IN ('vitrine','liste','archive')),
   ordre         INTEGER NOT NULL DEFAULT 0,
   type_fiche    TEXT NOT NULL CHECK (type_fiche IN ('projet','passion','groupe','experience')),
+  note_privee   TEXT,       -- jamais publiée (V2)
   cree_le       TEXT NOT NULL DEFAULT (datetime('now')),
   modifie_le    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE organisation (
   id_organisation INTEGER PRIMARY KEY,
+  slug  TEXT UNIQUE,        -- identifiant lisible, repris du JSON (V2)
   nom   TEXT NOT NULL,
   ville TEXT,
   pays  TEXT,
@@ -34,7 +36,10 @@ CREATE TABLE projet (
              CHECK (statut IN ('idee','en_cours','en_pause','termine','abandonne')),
   couleur    TEXT CHECK (couleur IS NULL OR couleur GLOB '#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]'),
   integrable   INTEGER NOT NULL DEFAULT 0 CHECK (integrable IN (0,1)),   -- site en direct sur la page projet
-  capture_auto INTEGER NOT NULL DEFAULT 0 CHECK (capture_auto IN (0,1))  -- capture à chaque publication
+  capture_auto INTEGER NOT NULL DEFAULT 0 CHECK (capture_auto IN (0,1)), -- capture à chaque publication
+  sous_titre   TEXT,
+  plateforme   TEXT,        -- pour ce qui n'est pas un site : « Jeu PC (Windows) »…
+  apercu       TEXT         -- nom du fichier apercus/<apercu>.html
 );
 
 CREATE TABLE passion (
@@ -66,6 +71,7 @@ CREATE TABLE experience (
 -- Personnes et liens (XT : un lien appartient à une fiche OU à une personne) ---
 CREATE TABLE personne (
   id_personne INTEGER PRIMARY KEY,
+  slug    TEXT UNIQUE,      -- identifiant lisible, repris du JSON (V2)
   prenom  TEXT NOT NULL,
   nom     TEXT,
   photo   TEXT,
@@ -298,6 +304,31 @@ CREATE TABLE passkey (
   appareil      TEXT,
   cree_le       TEXT NOT NULL DEFAULT (datetime('now')),
   id_personne   INTEGER NOT NULL REFERENCES personne(id_personne) ON DELETE CASCADE
+);
+
+-- Administration (V2) -------------------------------------------------------------
+-- Réglages du site et du profil : titre, ville, disponibilité, ordre des onglets,
+-- date de la dernière publication…
+CREATE TABLE reglage (
+  cle    TEXT PRIMARY KEY,
+  valeur TEXT NOT NULL CHECK (json_valid(valeur))
+);
+
+-- Sessions de l'admin : seule l'empreinte SHA-256 du jeton est stockée.
+CREATE TABLE session (
+  empreinte   TEXT PRIMARY KEY,
+  cree_le     TEXT NOT NULL DEFAULT (datetime('now')),
+  expire_le   TEXT NOT NULL,
+  id_personne INTEGER NOT NULL REFERENCES personne(id_personne) ON DELETE CASCADE
+);
+
+CREATE TABLE publication (
+  id_publication INTEGER PRIMARY KEY,
+  debut          TEXT NOT NULL DEFAULT (datetime('now')),
+  fin            TEXT,
+  statut         TEXT NOT NULL DEFAULT 'en_cours' CHECK (statut IN ('en_cours','reussie','ratee')),
+  version        TEXT,
+  journal        TEXT
 );
 
 -- Index utiles aux pages publiques ----------------------------------------------------

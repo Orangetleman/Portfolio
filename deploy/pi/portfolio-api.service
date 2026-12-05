@@ -1,0 +1,22 @@
+[Unit]
+Description=Portfolio : API et admin (admin.myprisme.fr)
+After=network-online.target
+
+[Service]
+User=myprism
+Group=myprism
+WorkingDirectory=/srv/portfolio/source/api
+EnvironmentFile=/etc/portfolio-api.env
+Environment=PATH=/srv/portfolio/source/api/.venv/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/srv/portfolio/source/api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8094 --proxy-headers --no-server-header
+Restart=on-failure
+# un build Astro prend de la mémoire : on borne pour protéger les autres services du Pi
+MemoryMax=700M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/portfolio
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=Portfolio : sauvegarde de la base
+
+[Service]
+Type=oneshot
+User=myprism
+WorkingDirectory=/srv/portfolio/source/api
+EnvironmentFile=/etc/portfolio-api.env
+ExecStart=/srv/portfolio/source/api/.venv/bin/python -m app.outils sauvegarder /srv/portfolio/sauvegardes

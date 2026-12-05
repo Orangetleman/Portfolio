@@ -1,0 +1,71 @@
+"""« Publier » : exporter la base, construire le site, puis basculer le lien « actuel ».
+
+Le build part dans un nouveau dossier de versions/ ; le site en ligne ne change qu'au moment où
+le lien bascule, et un build raté ne le touche jamais.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import threading
+from datetime import datetime
+
+from . import config, donnees
+from .base import base
+
+_verrou = threading.Lock()
+
+
+def en_cours() -> bool:
+    return _verrou.locked()
+
+
+def lancer() -> int:
+    """Démarre une publication en arrière-plan ; renvoie son numéro."""
+    if not _verrou.acquire(blocking=False):
+        raise RuntimeError('Une publication est déjà en cours.')
+    c = base()
+    idp = c.execute('INSERT INTO publication DEFAULT VALUES').lastrowid
+    threading.Thread(target=_publier, args=(idp,), daemon=True).start()
+    return idp
+
+
+def _publier(idp: int):
+    c = base()
+    journal: list[str] = []
+    version = datetime.now().strftime('%Y-%m-%d_%H%M%S')
+    debut = c.execute('SELECT debut FROM publication WHERE id_publication=?', (idp,)).fetchone()[0]
+    try:
+        config.VERSIONS.mkdir(parents=True, exist_ok=True)
+        contenu = config.VERSIONS.parent / 'contenu-publie.json'
+        contenu.write_text(json.dumps(donnees.exporter(c), ensure_ascii=False, indent=2), encoding='utf-8')
+        dist = config.SOURCE_SITE / 'dist'
+        shutil.rmtree(dist, ignore_errors=True)
+        r = subprocess.run('npm run build', shell=True, cwd=config.SOURCE_SITE, capture_output=True, text=True,
+                           env={**os.environ, 'CONTENU_JSON': str(contenu), 'NO_COLOR': '1', 'FORCE_COLOR': '0'}, timeout=900)
+        journal.append((r.stdout or '')[-3000:] + (r.stderr or '')[-2000:])
+        # sous Windows, Node peut planter en quittant alors que le build a réussi : on juge sur le résultat
+        if not (dist / 'index.html').exists() or not (dist / '404.html').exists():
+            raise RuntimeError('le build n\'a pas produit le site')
+        cible = config.VERSIONS / version
+        shutil.copytree(dist, cible)
+        tmp = config.ACTUEL.with_name(config.ACTUEL.name + '.tmp')
+        if tmp.is_symlink() or tmp.exists():
+            tmp.unlink()
+        os.symlink(cible, tmp, target_is_directory=True)
+        os.replace(tmp, config.ACTUEL)
+        for vieux in sorted(p for p in config.VERSIONS.iterdir() if p.is_dir())[:-config.GARDER]:
+            shutil.rmtree(vieux, ignore_errors=True)
+        donnees.fixer_reglage(c, 'derniere_publication', debut)
+        statut = 'reussie'
+    except Exception as e:  # noqa: BLE001 — tout échec est rapporté dans l'admin
+        journal.append(f'ÉCHEC : {e}')
+        if version:
+            shutil.rmtree(config.VERSIONS / version, ignore_errors=True)
+        statut, version = 'ratee', None
+    finally:
+        c.execute("UPDATE publication SET fin=datetime('now'), statut=?, version=?, journal=? WHERE id_publication=?",
+                  (statut, version, '\n'.join(journal)[-6000:], idp))
+        _verrou.release()

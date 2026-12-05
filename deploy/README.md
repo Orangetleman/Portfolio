@@ -1,4 +1,4 @@
-# Mise en ligne sur le Raspberry Pi (nginx)
+# Mise en ligne sur le Raspberry Pi
 
 Le site est statique : `site/dist/` après `npm run build`.
 
@@ -16,17 +16,33 @@ Même schéma qu'Industrialist : nginx n'écoute que sur un port local, Cloudfla
 
 En réseau local, le site répond aussi sur http://myprism.local:8093.
 
-## À chaque publication, depuis le PC
+## Admin (V2, installée le 5 décembre 2026)
+
+- Code dans `/srv/portfolio/source` (le dépôt, sans `node_modules` ni `.venv`), base dans
+  `/srv/portfolio/data/portfolio.db`, sauvegardes chaque nuit dans `/srv/portfolio/sauvegardes`
+  (14 gardées, `portfolio-sauvegarde.timer`).
+- Service `portfolio-api` (uvicorn sur 127.0.0.1:8094), réglages dans `/etc/portfolio-api.env`.
+- Tunnel : `admin.myprisme.fr` → `http://localhost:8094`. DNS : CNAME `admin` vers le même tunnel.
+- **Publier** dans l'admin : export de la base, build Astro sur le Pi, nouvelle version dans
+  `versions/`, bascule du lien `actuel`. Les 5 dernières versions sont gardées.
+
+Première connexion : sur le Pi, créer un code d'installation (15 minutes), puis le saisir sur
+https://admin.myprisme.fr pour enregistrer sa passkey.
 
 ```sh
-deploy/publier.sh myprism@myprism.local
+ssh myprism@myprism.local
+cd /srv/portfolio/source/api && set -a && . /etc/portfolio-api.env && set +a && .venv/bin/python -m app.outils code
 ```
 
-Le build part dans `/srv/portfolio/versions/<date>`, puis le lien `actuel` bascule : aucune
-coupure, et un build raté ne touche pas au site en ligne. Les 5 dernières versions sont gardées.
-Revenir à la précédente : `deploy/publier.sh myprism@myprism.local --retour`.
+## Mettre à jour le code, depuis le PC
 
-Sous Windows, lancer le script dans Git Bash (il n'utilise que `ssh` et `tar`).
+```sh
+bash deploy/mettre-a-jour.sh myprism@myprism.local
+```
+
+Envoie le site, les aperçus et l'API, installe les dépendances qui ont changé et redémarre
+l'API. Le site en ligne ne change qu'au prochain « Publier ». `data/contenu.json` ne sert plus
+qu'à la toute première installation : le contenu vit dans la base.
 
 ## En-têtes
 

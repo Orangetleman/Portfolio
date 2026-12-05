@@ -23,9 +23,8 @@ db/
 apercus/                    aperçus web des projets et leurs images de référence (voir son README)
   png/                      les images de référence, rendues depuis les aperçus
 site/                       (V1) le site Astro : npm run dev, npm run build (sortie dans site/dist)
-api/                        (V2) l'API FastAPI, à créer
-admin/                      (V2) l'interface d'administration, à créer
-deploy/                     publication sur le Pi (publier.sh) et configuration nginx
+api/                        (V2) l'API FastAPI et l'admin (api/admin), voir api/README.md
+deploy/                     mise à jour du code sur le Pi (mettre-a-jour.sh), services et nginx
 ```
 
 ## Feuille de route
@@ -34,8 +33,9 @@ deploy/                     publication sur le Pi (publier.sh) et configuration 
       passions, contact. Données dans `data/contenu.json`. Un aperçu web pour chaque projet,
       fidèle à une image de référence, dans `apercus/`. Transitions entre les vues.
 - [x] **Mise en ligne de la V1** sur le Pi, le 5 décembre 2026 (voir `deploy/README.md`).
-- [ ] **V2, administration** : API FastAPI + SQLite, import du JSON, passkeys, édition en place,
-      historique, bouton Publier.
+- [x] **V2, administration** : API FastAPI + SQLite, import du JSON, passkeys, historique,
+      bouton Publier. En ligne sur https://admin.myprisme.fr.
+- [ ] **V2, suite** : édition en place sur la page publique, médias (photos, galeries).
 - [ ] **V3, extras** : groupes automatiques, synchronisation GitHub, sélections partagées,
       CV PDF, statistiques sans cookie, version anglaise.
 

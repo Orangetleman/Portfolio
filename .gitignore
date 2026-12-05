@@ -19,3 +19,9 @@ Thumbs.db
 
 # Généré au build (copie de apercus/polices et apercus/img)
 site/public/apercus/
+
+# API (V2)
+api/.venv/
+api/local.db*
+api/versions/
+api/actuel

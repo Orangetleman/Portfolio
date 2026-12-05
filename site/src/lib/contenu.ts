@@ -1,4 +1,4 @@
-import brut from '../../../data/contenu.json';
+import brut from '@contenu';
 
 const d: any = brut;
 
