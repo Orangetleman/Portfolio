@@ -47,7 +47,9 @@ export function lien(p: any, type: string): string | undefined {
   return p.liens?.find((l: any) => l.type === type)?.url;
 }
 /** Le site ou la démo qu'on peut essayer. */
-export const essai = (p: any) => lien(p, 'site') ?? lien(p, 'demo');
+// pas de « Essayer » vers le portfolio lui-même : on y est déjà
+const ICI = /^https?:\/\/(www\.)?myprisme\.fr(\/|$)/;
+export const essai = (p: any) => [lien(p, 'site'), lien(p, 'demo')].find((x) => x && !ICI.test(x));
 export const hote = (url: string) => new URL(url).host;
 
 export function etiquettes(p: any) {
