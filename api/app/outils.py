@@ -28,9 +28,10 @@ def main(args):
             Path(chemin).write_text(json.dumps(donnees.exporter(c), ensure_ascii=False, indent=2), encoding='utf-8')
             print('écrit :', chemin)
         case ['code']:
-            alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-            code = ''.join(secrets.choice(alphabet) for _ in range(4)) + '-' + ''.join(secrets.choice(alphabet) for _ in range(4))
-            donnees.fixer_reglage(c, 'code_installation', {'empreinte': empreinte(code), 'expire': time.time() + 900})
+            from . import base
+            base.remplacer(c)
+            from .auth import creer_code
+            code = creer_code()
             print(f'Code d\'installation (15 minutes, une seule fois) : {code}')
         case ['sauvegarder', dossier]:
             d = Path(dossier)

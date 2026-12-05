@@ -1,11 +1,12 @@
 """API de l'admin du portfolio. Lancer : uvicorn app.main:app --port 8094 (dans api/)."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import auth, config, donnees, medias, publier
@@ -32,6 +33,9 @@ async def securite(request: Request, appel):
     r.headers['X-Robots-Tag'] = 'noindex, nofollow'
     if request.url.path.startswith('/api/'):
         r.headers['Cache-Control'] = 'no-store'
+    elif request.url.path.startswith('/static/'):
+        # index.html appelle les fichiers avec ?v=<empreinte> : une nouvelle version change d'adresse
+        r.headers['Cache-Control'] = 'public, max-age=31536000, immutable' if request.url.query else 'no-cache'
     return r
 
 
@@ -137,7 +141,23 @@ def referentiels():
                 "SELECT slug, titre FROM fiche WHERE type_fiche='groupe' ORDER BY ordre")],
             'fiches': [dict(slug=r[0], titre=r[1], type=r[2]) for r in c.execute(
                 "SELECT slug, titre, type_fiche FROM fiche ORDER BY titre")],
-            'apercus': sorted(p.stem for p in (config.RACINE_DEPOT / 'apercus').glob('*.html'))}
+            'apercus': sorted(p.stem for p in (config.RACINE_DEPOT / 'apercus').glob('*.html')),
+            'usages': _usages(c)}
+
+
+def _usages(c):
+    """Où sert chaque tag, personne et organisation (pour l'écran Organisation)."""
+    u = {'tags': {}, 'personnes': {}, 'organisations': {}}
+    for r in c.execute('SELECT t.slug, COUNT(*) FROM etiqueter e JOIN tag t USING(id_tag) GROUP BY t.slug'):
+        u['tags'][r[0]] = r[1]
+    for r in c.execute('SELECT p.slug, f.slug, f.titre FROM participer x JOIN personne p USING(id_personne) '
+                       'JOIN fiche f ON f.id_fiche = x.id_projet WHERE p.est_moi=0 ORDER BY f.titre'):
+        u['personnes'].setdefault(r[0], []).append({'slug': r[1], 'titre': r[2]})
+    for table in ('experience', 'groupe'):
+        for r in c.execute(f'SELECT o.slug, f.slug, f.titre FROM {table} x JOIN organisation o USING(id_organisation) '
+                           'JOIN fiche f USING(id_fiche) ORDER BY f.titre'):
+            u['organisations'].setdefault(r[0], []).append({'slug': r[1], 'titre': r[2]})
+    return u
 
 
 @app.put('/api/referentiels', dependencies=[session])
@@ -250,4 +270,12 @@ def media(nom: str):
 def interface(chemin: str):
     if chemin.startswith('api/'):
         raise HTTPException(404)
-    return FileResponse(ADMIN / 'index.html', headers={'Cache-Control': 'no-cache'})
+    return HTMLResponse(_index(), headers={'Cache-Control': 'no-store'})
+
+
+def _index():
+    html = (ADMIN / 'index.html').read_text(encoding='utf-8')
+    for nom in ('admin.js', 'admin.css'):
+        v = hashlib.sha256((ADMIN / nom).read_bytes()).hexdigest()[:10]
+        html = html.replace(f'/static/{nom}"', f'/static/{nom}?v={v}"')
+    return html

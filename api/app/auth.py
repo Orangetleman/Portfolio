@@ -198,6 +198,19 @@ def deconnecter_tout(response: Response, idp: int = Depends(exiger_session)):
     return {'ok': True}
 
 
+def creer_code() -> str:
+    """Code d'ajout d'un appareil : 15 minutes, une seule utilisation."""
+    alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    code = ''.join(secrets.choice(alphabet) for _ in range(4)) + '-' + ''.join(secrets.choice(alphabet) for _ in range(4))
+    donnees.fixer_reglage(base(), 'code_installation', {'empreinte': empreinte(code), 'expire': time.time() + 900})
+    return code
+
+
+@routeur.post('/code')
+def code_appareil(_: int = Depends(exiger_session)):
+    return {'code': creer_code()}
+
+
 @routeur.get('/passkeys')
 def passkeys(_: int = Depends(exiger_session)):
     return [dict(id=r['id_passkey'], appareil=r['appareil'], cree_le=r['cree_le'])

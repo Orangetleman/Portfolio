@@ -82,3 +82,17 @@ export const FILTRES = [
 ] as const;
 
 export const enCours = (p: any) => p.statut === 'en_cours';
+
+/** Une section (bloc) qui a de quoi s'afficher. */
+export function blocUtile(b: any): boolean {
+  switch (b?.type) {
+    case 'texte': return rempli(b.contenu);
+    case 'galerie': return !!b.elements?.some((e: any) => e?.media);
+    case 'collection': return !!b.elements?.some((e: any) => rempli(typeof e === 'string' ? e : e?.titre));
+    case 'en_ce_moment': return rempli(b.contenu?.titre) || rempli(b.contenu?.texte);
+    case 'citation': return rempli(b.contenu);
+    case 'compteur': return rempli(String(b.valeur ?? ''));
+    case 'video': return rempli(b.url) && /^https:\/\//.test(b.url);
+    default: return false;
+  }
+}

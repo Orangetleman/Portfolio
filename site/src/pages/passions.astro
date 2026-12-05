@@ -1,15 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import Apercu from '../components/Apercu.astro';
-import Galerie from '../components/Galerie.astro';
-import { passions, projets, rempli } from '../lib/contenu';
+import Bloc from '../components/Bloc.astro';
+import { passions, projets, rempli, blocUtile } from '../lib/contenu';
 
 const nes = (slug: string) => projets.filter((p) => p.relations?.some((r: any) => r.type === 'ne_de' && r.cible === slug));
-const blocs = (x: any) => (x.blocs ?? []).filter((b: any) =>
-  (b.type === 'texte' && rempli(b.contenu)) ||
-  (b.type === 'en_ce_moment' && rempli(b.contenu?.texte)) ||
-  (b.type === 'collection' && b.elements?.length) ||
-  (b.type === 'galerie' && b.elements?.some((e: any) => e?.media)));
+const blocs = (x: any) => (x.blocs ?? []).filter(blocUtile);
 ---
 <Base titre="Passions" onglet="passions">
   <div class="page">
@@ -20,13 +16,10 @@ const blocs = (x: any) => (x.blocs ?? []).filter((b: any) =>
           <h2>{x.titre}</h2>
           {rempli(x.accroche) && <p class="acc">{x.accroche}</p>}
           {blocs(x).map((b: any) => (
-            b.type === 'en_ce_moment'
-              ? <p class="acc"><b>{b.contenu.titre}</b> · {b.contenu.texte}</p>
-              : b.type === 'texte'
-                ? <p class="acc">{b.contenu}</p>
-                : b.type === 'galerie'
-                  ? <Galerie elements={b.elements} />
-                  : <div class="tags">{b.elements.map((e: any) => <span class="tag">{e.titre ?? e}</span>)}</div>
+            <div class="sec">
+              {rempli(b.titre) && <h3>{b.titre}</h3>}
+              <Bloc b={b} />
+            </div>
           ))}
           {nes(x.slug).map((p) => (
             <a class="ne" href={`/projets/${p.slug}`} style={`--c:${p.couleur}`}>

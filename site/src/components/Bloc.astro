@@ -1,0 +1,51 @@
+---
+// Le contenu d'une section, selon son type. Le titre est posé par la page.
+import Galerie from './Galerie.astro';
+import { rempli } from '../lib/contenu';
+interface Props { b: any }
+const { b } = Astro.props;
+const elements = b.type === 'collection'
+  ? (b.elements ?? []).map((e: any) => (typeof e === 'string' ? { titre: e } : e)).filter((e: any) => rempli(e?.titre))
+  : [];
+const favori = elements.find((e: any) => e.favori);
+const autres = elements.filter((e: any) => e !== favori);
+const image = (e: any) => (rempli(e?.image) ? e.image : null);
+---
+{b.type === 'texte' && <p class="para">{b.contenu}</p>}
+{b.type === 'galerie' && <Galerie elements={b.elements} />}
+{b.type === 'en_ce_moment' && (
+  <div class="moment">
+    {image(b.contenu) && <img src={b.contenu.image} alt="" loading="lazy" />}
+    <div><span class="mono">En ce moment</span>{rempli(b.contenu.titre) && <b>{b.contenu.titre}</b>}{rempli(b.contenu.texte) && <p>{b.contenu.texte}</p>}</div>
+  </div>
+)}
+{b.type === 'citation' && <blockquote class="cit"><p>{b.contenu}</p>{rempli(b.auteur) && <cite>{b.auteur}</cite>}</blockquote>}
+{b.type === 'compteur' && <div class="chif seul"><div><b>{b.valeur}</b>{rempli(b.libelle) && <span>{b.libelle}</span>}</div></div>}
+{b.type === 'video' && <a class="video" href={b.url} target="_blank" rel="noopener">Voir la vidéo ↗</a>}
+{b.type === 'collection' && (
+  <div class="coll">
+    {favori && (
+      <div class="fav">
+        <div class="jaq">{image(favori) ? <img src={favori.image} alt={favori.titre} loading="lazy" /> : <span>{favori.titre[0]}</span>}</div>
+        <div>
+          <span class="mono">Favori</span>
+          <b>{rempli(favori.url) ? <a href={favori.url} target="_blank" rel="noopener">{favori.titre}</a> : favori.titre}</b>
+          {rempli(favori.texte) && <p>{favori.texte}</p>}
+          {favori.tags?.length > 0 && <div class="tags">{favori.tags.map((t: string) => <span class="tag">{t}</span>)}</div>}
+        </div>
+      </div>
+    )}
+    {autres.length > 0 && (
+      <ul class="jaqs">
+        {autres.map((e: any) => {
+          const corps = <>
+            <div class="jaq">{image(e) ? <img src={e.image} alt="" loading="lazy" /> : <span>{e.titre[0]}</span>}</div>
+            <b>{e.titre}</b>
+            {rempli(e.texte) && <span class="bulle">{e.texte}</span>}
+          </>;
+          return <li title={e.titre}>{rempli(e.url) ? <a href={e.url} target="_blank" rel="noopener">{corps}</a> : corps}</li>;
+        })}
+      </ul>
+    )}
+  </div>
+)}

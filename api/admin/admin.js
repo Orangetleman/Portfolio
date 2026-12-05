@@ -103,7 +103,7 @@ async function rendre() {
   if (p === '/') vue = vueBureau;
   else if (p === '/contenu') vue = vueContenu;
   else if (p.startsWith('/contenu/')) vue = () => vueFiche(decodeURIComponent(p.slice(9)));
-  else if (p === '/organisation') vue = vueOrganisation;
+  else if (p === '/organisation' || p.startsWith('/organisation/')) vue = () => vueOrganisation(p.slice(14));
   else if (p === '/partage') vue = vuePartage;
   else return aller('/', true);
   try {
@@ -146,18 +146,19 @@ async function inscrirePasskey(code) {
   await api('POST', '/api/auth/inscription', { defi, code, reponse: enJSON(cred), appareil: appareil() });
 }
 
-async function porte() {
+async function porte(avecCode = false) {
   const e = await fetch('/api/auth/etat').then((r) => r.json());
   if (e.connecte) return demarrer();
-  const premiere = e.passkeys === 0;
-  const code = h('input', { type: 'text', placeholder: 'XXXX-XXXX', autocomplete: 'off', required: true, maxLength: 9 });
-  const bouton = h('button', { class: 'btn plein', type: 'submit' }, premiere ? 'Créer ma passkey' : 'Se connecter avec une passkey');
+  // Sans passkey sur cet appareil : un code (créé depuis un appareil déjà connecté, ou sur le Pi).
+  const parCode = avecCode || e.passkeys === 0;
+  const code = h('input', { type: 'text', placeholder: 'XXXX-XXXX', autocomplete: 'off', autocapitalize: 'characters', required: true, maxLength: 9 });
+  const bouton = h('button', { class: 'btn plein', type: 'submit' }, parCode ? 'Créer la passkey de cet appareil' : 'Se connecter avec une passkey');
   const form = h('form', {
     onsubmit: essayer(async (ev) => {
       ev.preventDefault();
       bouton.disabled = true;
       try {
-        if (premiere) await inscrirePasskey(code.value);
+        if (parCode) await inscrirePasskey(code.value);
         else {
           const { defi, options } = await api('POST', '/api/auth/connexion/options', {});
           const cred = await navigator.credentials.get({ publicKey: optionsRequete(options) });
@@ -167,10 +168,17 @@ async function porte() {
       } finally { bouton.disabled = false; }
     }),
   }, h('h1', {}, 'Portfolio'),
-  premiere ? [h('p', { class: 'doux' }, 'Code d\'installation, à créer sur le Pi :'), h('p', { class: 'mono pale' }, 'python -m app.outils code'), code] : null,
-  bouton);
+  parCode ? [
+    h('p', { class: 'doux' }, e.passkeys === 0
+      ? 'Code d\'installation, à créer sur le Pi :'
+      : 'Code affiché sur un appareil déjà connecté (Partage → Ajouter un appareil) :'),
+    e.passkeys === 0 ? h('p', { class: 'mono pale' }, 'python -m app.outils code') : null,
+    code] : null,
+  bouton,
+  e.passkeys > 0 ? h('button', { type: 'button', class: 'lien', style: 'justify-self:center', onclick: () => porte(!parCode) },
+    parCode ? 'J\'ai déjà une passkey sur cet appareil' : 'Nouvel appareil ? Utiliser un code') : null);
   $app.replaceChildren(h('div', { class: 'porte' }, form));
-  if (premiere) code.focus(); else bouton.focus();
+  if (parCode) code.focus(); else bouton.focus();
 }
 
 async function demarrer() {
@@ -367,18 +375,18 @@ function mediatheque({ choisir = false } = {}) {
   });
 }
 
-function choixImage(objet, cle) {
-  const apercu = () => objet[cle] && !aEcrire(objet[cle]) ? h('img', { src: objet[cle], alt: '', class: 'mini-img' }) : h('span', { class: 'pale' }, 'Aucune');
-  const zone = h('div', { class: 'choix-image' }, apercu());
-  return h('div', { class: 'couleur' }, zone,
-    h('button', { type: 'button', class: 'btn', onclick: essayer(async () => {
-      const m = await mediatheque({ choisir: true });
-      if (!m) return;
-      objet[cle] = m.url;
-      zone.replaceChildren(apercu());
-      marquer();
-    }) }, 'Choisir…'),
-    h('button', { type: 'button', class: 'lien', onclick: () => { objet[cle] = null; zone.replaceChildren(apercu()); marquer(); } }, 'Retirer'));
+function choixImage(objet, cle, { jaquette = false, rond = false } = {}) {
+  const apercu = () => objet[cle] && !aEcrire(objet[cle]) ? h('img', { src: objet[cle], alt: '', class: 'mini-img' }) : h('span', { class: 'pale' }, jaquette ? 'Image' : 'Aucune');
+  const zone = h('button', { type: 'button', class: 'choix-image' + (jaquette ? ' grande' : '') + (rond ? ' ronde' : ''), title: 'Choisir une image', onclick: essayer(async () => {
+    const m = await mediatheque({ choisir: true });
+    if (!m) return;
+    objet[cle] = m.url;
+    zone.replaceChildren(apercu());
+    marquer();
+  }) }, apercu());
+  const retirer = h('button', { type: 'button', class: 'lien', onclick: () => { objet[cle] = null; zone.replaceChildren(apercu()); marquer(); } }, 'Retirer');
+  if (jaquette) return h('div', { class: 'colonne', style: 'gap:6px;justify-items:center' }, zone, retirer);
+  return h('div', { class: 'couleur' }, zone, h('button', { type: 'button', class: 'btn', onclick: () => zone.click() }, 'Choisir…'), retirer);
 }
 
 /** Bloc galerie : des images de la médiathèque, avec leur texte alternatif et leur légende. */
@@ -461,46 +469,176 @@ function lignes(titre, d, cle, colonnes, nouvelle) {
     h('button', { type: 'button', class: 'x', title: 'Retirer', onclick: () => { d[cle].splice(i, 1); marquer(); remplir(); } }, '×'))));
   remplir();
   return h('div', { class: 'colonne', style: 'gap:8px' }, h('span', { class: 'champ-t' }, titre), boite,
-    h('button', { type: 'button', class: 'btn ajout', onclick: () => { d[cle].push(nouvelle()); marquer(); remplir(); boite.lastChild?.querySelector('input,select,textarea')?.focus(); } }, '+ Ajouter'));
+    h('button', { type: 'button', class: 'btn ajout', onclick: () => { d[cle].push(nouvelle()); marquer(); remplir(); { const l = boite.lastChild; (l?.querySelector('input[type=text],textarea') || l?.querySelector('select'))?.focus(); }; } }, '+ Ajouter'));
 }
 
-const TYPES_BLOC = ['texte', 'collection', 'galerie', 'en_ce_moment', 'citation', 'compteur', 'video'];
+// Chaque type de section a son éditeur : plus de JSON à écrire.
+const TYPES_BLOC = {
+  texte: { nom: 'Texte', aide: 'Un paragraphe sous un titre', neuf: () => ({ contenu: '' }) },
+  galerie: { nom: 'Galerie de photos', aide: 'Des photos de la médiathèque', neuf: () => ({ elements: [] }) },
+  collection: { nom: 'Collection', aide: 'Jeux, livres, films… jaquettes, favori, tags', neuf: () => ({ elements: [] }) },
+  en_ce_moment: { nom: 'En ce moment', aide: 'Ce qui t\'occupe ces temps-ci', neuf: () => ({ contenu: { titre: '', texte: '' } }) },
+  citation: { nom: 'Citation', aide: 'Une phrase et son auteur', neuf: () => ({ contenu: '', auteur: '' }) },
+  compteur: { nom: 'Chiffre', aide: 'Un nombre mis en avant', neuf: () => ({ valeur: '', libelle: '' }) },
+  video: { nom: 'Vidéo', aide: 'Un lien YouTube', neuf: () => ({ url: '' }) },
+};
+
+/** Zone de texte qui grandit avec son contenu. */
+function grandir(el) {
+  const f = () => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
+  el.addEventListener('input', f);
+  requestAnimationFrame(f);
+  return el;
+}
+
+/** Fenêtre générique : un titre, un contenu, des boutons. Renvoie la fonction qui la ferme. */
+function dialogue(titre, contenu, actions = [], { quandFerme } = {}) {
+  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && fermer() });
+  const fermer = () => { voile.remove(); removeEventListener('keydown', echap); quandFerme?.(); };
+  const echap = (e) => e.key === 'Escape' && fermer();
+  addEventListener('keydown', echap);
+  voile.append(h('div', { class: 'dialogue' }, titre ? h('h2', {}, titre) : null, contenu,
+    h('div', { class: 'actions' }, actions.map((a) => a(fermer)))));
+  document.body.append(voile);
+  voile.querySelector('input,textarea')?.focus();
+  return fermer;
+}
+
+/** Saisie de tags libres : Entrée ajoute, clic retire. */
+function tagsLibres(e, cle) {
+  e[cle] = e[cle] || [];
+  const boite = h('div', { class: 'choix' });
+  const champT = h('input', { type: 'text', placeholder: '+ tag, puis Entrée', class: 'tag-champ', onkeydown: (ev) => {
+    if (ev.key !== 'Enter' || !champT.value.trim()) return;
+    ev.preventDefault();
+    e[cle].push(champT.value.trim());
+    champT.value = '';
+    marquer();
+    remplir();
+    champT.focus();
+  } });
+  const remplir = () => boite.replaceChildren(...e[cle].map((t, i) => h('button', { type: 'button', 'aria-pressed': 'true', title: 'Retirer',
+    onclick: () => { e[cle].splice(i, 1); marquer(); remplir(); } }, t, ' ×')), champT);
+  remplir();
+  return boite;
+}
+
+function jaquette(e) {
+  return h('div', { class: 'jaquette' }, e.image && !aEcrire(e.image) ? h('img', { src: e.image, alt: '' }) : h('span', {}, (e.titre || '+')[0]));
+}
+
+function editerElement(e, fin) {
+  dialogue(null, h('div', { class: 'colonne', style: 'gap:14px' },
+    h('div', { class: 'element-tete' },
+      h('div', { class: 'colonne', style: 'gap:6px;justify-items:center' }, choixImage(e, 'image', { jaquette: true })),
+      h('div', { class: 'colonne', style: 'gap:10px;align-content:start' },
+        texte(e, 'titre', { class: 'titre-champ petit', placeholder: 'Titre' }),
+        caseA(e, 'favori', 'Mon favori (mis en grand)'))),
+    champ('Pourquoi tu l\'aimes', grandir(texte(e, 'texte', { multi: true, rows: 2, placeholder: 'Une ou deux phrases' }))),
+    h('div', { class: 'colonne', style: 'gap:6px' }, h('span', { class: 'champ-t' }, 'Tags'), tagsLibres(e, 'tags')),
+    champ('Lien (facultatif)', texte(e, 'url', { placeholder: 'https://…' }))),
+  [(f) => h('button', { class: 'btn plein', onclick: f }, 'OK')], { quandFerme: fin });
+}
+
+/** Collection : le favori en grand, puis la grille de jaquettes (glisser pour réordonner). */
+function editeurCollection(b) {
+  b.elements = (b.elements || []).map((e) => (typeof e === 'string' ? { titre: e } : e));
+  const boite = h('div', { class: 'collection-ed' });
+  const remplir = () => {
+    // un seul favori à la fois
+    const favs = b.elements.filter((e) => e.favori);
+    for (const e of favs.slice(0, -1)) e.favori = false;
+    const fav = favs.at(-1);
+    const grille = h('div', { class: 'grille-jaquettes' },
+      b.elements.map((e, i) => h('div', { class: 'tuile' + (e.favori ? ' est-favori' : ''), draggable: true, 'data-i': i, title: e.titre || '', onclick: () => editerElement(e, remplir) },
+        jaquette(e), h('span', {}, e.titre || 'Sans titre'),
+        h('button', { type: 'button', class: 'x', title: 'Retirer', onclick: (ev) => { ev.stopPropagation(); b.elements.splice(i, 1); marquer(); remplir(); } }, '×'))),
+      h('button', { type: 'button', class: 'tuile ajout-tuile', onclick: () => {
+        const e = { titre: '', tags: [] };
+        b.elements.push(e);
+        marquer();
+        editerElement(e, () => { if (!e.titre && !e.image) b.elements.splice(b.elements.indexOf(e), 1); remplir(); });
+      } }, h('div', { class: 'jaquette' }, '+'), h('span', {}, 'Ajouter')));
+    let tenu = null;
+    grille.ondragstart = (ev) => { tenu = ev.target.closest('.tuile'); tenu?.classList.add('glisse'); };
+    grille.ondragover = (ev) => {
+      const sur = ev.target.closest('.tuile[data-i]');
+      if (!tenu || !sur || sur === tenu) return;
+      ev.preventDefault();
+      const r = sur.getBoundingClientRect();
+      grille.insertBefore(tenu, ev.clientX > r.left + r.width / 2 ? sur.nextSibling : sur);
+    };
+    grille.ondragend = () => {
+      if (!tenu) return;
+      b.elements = [...grille.querySelectorAll('.tuile[data-i]')].map((el) => b.elements[Number(el.dataset.i)]);
+      tenu = null;
+      marquer();
+      remplir();
+    };
+    boite.replaceChildren(...[
+      fav ? h('button', { type: 'button', class: 'favori-ed', onclick: () => editerElement(fav, remplir) }, jaquette(fav),
+        h('div', { class: 'colonne', style: 'gap:6px;align-content:start' }, h('span', { class: 'champ-t' }, 'Favori'), h('b', {}, fav.titre || 'Sans titre'),
+          fav.texte ? h('p', { class: 'doux', style: 'margin:0' }, fav.texte) : null,
+          fav.tags?.length ? h('div', { class: 'choix' }, fav.tags.map((t) => h('span', { class: 'puce' }, t))) : null)) : null,
+      grille,
+      !fav && b.elements.length ? h('p', { class: 'pale', style: 'margin:0' }, 'Ouvre une jaquette et coche « Mon favori » pour la mettre en grand.') : null].filter(Boolean));
+  };
+  remplir();
+  return boite;
+}
+
+function corpsBloc(b) {
+  switch (b.type) {
+    case 'texte': return grandir(texte(b, 'contenu', { multi: true, rows: 3, class: 'para', placeholder: 'Écris ici…' }));
+    case 'galerie': return editeurGalerie(b);
+    case 'collection': return editeurCollection(b);
+    case 'en_ce_moment':
+      b.contenu = b.contenu && typeof b.contenu === 'object' ? b.contenu : { titre: '', texte: typeof b.contenu === 'string' ? b.contenu : '' };
+      return h('div', { class: 'element-tete' },
+        h('div', { class: 'colonne', style: 'gap:6px;justify-items:center' }, choixImage(b.contenu, 'image', { jaquette: true })),
+        h('div', { class: 'colonne', style: 'gap:8px;align-content:start' },
+          texte(b.contenu, 'titre', { placeholder: 'Quoi ?', class: 'gras' }),
+          grandir(texte(b.contenu, 'texte', { multi: true, rows: 2, class: 'para', placeholder: 'Où tu en es, ce qui te plaît' }))));
+    case 'citation':
+      return h('div', { class: 'colonne', style: 'gap:8px' }, grandir(texte(b, 'contenu', { multi: true, rows: 2, class: 'para citation-ed', placeholder: 'La citation' })),
+        texte(b, 'auteur', { placeholder: 'Auteur' }));
+    case 'compteur':
+      return h('div', { class: 'compteur-ed' }, texte(b, 'valeur', { placeholder: '42', class: 'gros-chiffre' }), texte(b, 'libelle', { placeholder: 'ce que ça compte' }));
+    case 'video': return texte(b, 'url', { placeholder: 'https://www.youtube.com/watch?v=…' });
+    default: return h('p', { class: 'pale' }, `Type « ${b.type} » inconnu.`);
+  }
+}
+
+function menuBlocs(ajouter) {
+  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && voile.remove() },
+    h('div', { class: 'palette' }, h('ul', { class: 'types-bloc' }, Object.entries(TYPES_BLOC).map(([t, x]) =>
+      h('li', { tabindex: 0, onclick: () => { voile.remove(); ajouter(t); }, onkeydown: (e) => e.key === 'Enter' && e.currentTarget.click() },
+        h('b', {}, x.nom), h('span', {}, x.aide))))));
+  document.body.append(voile);
+  voile.querySelector('li')?.focus();
+}
 
 function blocs(d) {
   d.blocs = d.blocs || [];
-  const ul = h('div', { class: 'groupe-lignes' });
-  const remplir = () => ul.replaceChildren(...d.blocs.map((b, i) => {
-    const reste = Object.fromEntries(Object.entries(b).filter(([k]) => !['type', 'titre'].includes(k)));
-    let corps;
-    if (b.type === 'texte') corps = texte(b, 'contenu', { multi: true, rows: 4, placeholder: 'Texte' });
-    else if (b.type === 'galerie') corps = editeurGalerie(b);
-    else {
-      corps = h('textarea', { class: 'json', rows: 5, value: JSON.stringify(reste, null, 2) });
-      corps.addEventListener('input', () => {
-        try {
-          const v = JSON.parse(corps.value || '{}');
-          for (const k of Object.keys(b)) if (!['type', 'titre'].includes(k)) delete b[k];
-          Object.assign(b, v);
-          corps.setCustomValidity('');
-        } catch { corps.setCustomValidity('JSON invalide'); }
-        corps.classList.toggle('a-ecrire', aEcrire(JSON.stringify(b).match(/A_ECRIRE/)?.[0] || ''));
-        marquer();
-      });
-    }
-    const typ = liste(b, 'type', TYPES_BLOC.map((t) => [t, t.replace(/_/g, ' ')]), { change: remplir });
-    return h('div', { class: 'bloc', draggable: true, 'data-i': i },
-      h('div', { class: 'tete' }, h('span', { class: 'poignee', title: 'Glisser pour réordonner' }, '⋮⋮'),
-        texte(b, 'titre', { placeholder: 'Titre du bloc' }), typ,
-        h('button', { type: 'button', class: 'x lien', title: 'Supprimer le bloc', onclick: () => { d.blocs.splice(i, 1); marquer(); remplir(); } }, 'Supprimer')),
-      corps);
-  }));
-  // glisser-déposer des blocs
+  const ul = h('div', { class: 'blocs-ed' });
+  const remplir = () => ul.replaceChildren(...d.blocs.map((b, i) => h('section', { class: 'bloc', 'data-i': i },
+    h('div', { class: 'outils-bloc' },
+      h('span', { class: 'poignee', draggable: true, title: 'Glisser pour déplacer' }, '⋮⋮'),
+      h('span', { class: 'puce' }, TYPES_BLOC[b.type]?.nom || b.type),
+      h('button', { type: 'button', class: 'lien', onclick: () => { if (confirm('Supprimer cette section ?')) { d.blocs.splice(i, 1); marquer(); remplir(); } } }, 'Supprimer')),
+    texte(b, 'titre', { placeholder: 'Titre de la section', class: 'h2-ed' }),
+    corpsBloc(b))));
   let tenu = null;
-  ul.addEventListener('dragstart', (e) => { if (!e.target.classList?.contains('bloc')) return; tenu = e.target; tenu.classList.add('glisse'); });
+  ul.addEventListener('dragstart', (e) => {
+    if (!e.target.classList?.contains('poignee')) return;
+    tenu = e.target.closest('.bloc');
+    e.dataTransfer.setDragImage(tenu, 20, 20);
+    tenu.classList.add('glisse');
+  });
   ul.addEventListener('dragover', (e) => {
-    e.preventDefault();
     const sur = e.target.closest('.bloc');
-    if (!tenu || !sur || sur === tenu) return;
+    if (!tenu || !sur || sur === tenu || sur.parentNode !== ul) return;
+    e.preventDefault();
     const r = sur.getBoundingClientRect();
     ul.insertBefore(tenu, e.clientY > r.top + r.height / 2 ? sur.nextSibling : sur);
   });
@@ -513,8 +651,14 @@ function blocs(d) {
     remplir();
   });
   remplir();
-  return h('div', { class: 'colonne', style: 'gap:8px' }, h('span', { class: 'champ-t' }, 'Blocs'), ul,
-    h('button', { type: 'button', class: 'btn ajout', onclick: () => { d.blocs.push({ type: 'texte', titre: '', contenu: '' }); marquer(); remplir(); } }, '+ Bloc'));
+  return h('div', { class: 'colonne', style: 'gap:10px' }, ul,
+    h('button', { type: 'button', class: 'btn ajout pointille', onclick: () => menuBlocs((t) => {
+      d.blocs.push({ type: t, titre: '', ...TYPES_BLOC[t].neuf() });
+      marquer();
+      remplir();
+      ul.lastChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ul.lastChild?.querySelector('input,textarea')?.focus({ preventScroll: true });
+    }) }, '+ Ajouter une section'));
 }
 
 const VISIBILITES = [['publique', 'Publique'], ['non_listee', 'Non listée'], ['privee', 'Privée'], ['brouillon', 'Brouillon']];
@@ -532,11 +676,12 @@ function formulaire(type, d) {
     const parCat = {};
     for (const t of r.tags) (parCat[t.categorie] ||= []).push([t.slug, t.libelle]);
     return [
-      h('div', { class: 'colonne' },
+      h('div', { class: 'colonne page' },
         texte(d, 'titre', { class: 'titre-champ', placeholder: 'Titre' }),
-        champ('Sous-titre', texte(d, 'sous_titre')),
-        champ('Accroche', texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 3 })),
+        texte(d, 'sous_titre', { class: 'sous-champ', placeholder: 'Sous-titre' }),
+        grandir(texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 2, placeholder: 'Accroche : une ou deux phrases sur le projet' })),
         blocs(d),
+        h('h2', { class: 'separateur' }, 'Détails'),
         lignes('Participants', d, 'participants', [{ cle: 'personne', options: personnes }, { cle: 'role', libelle: 'Rôle', large: '2fr', multi: true }], () => ({ personne: personnes[1]?.[0] || 'moi', role: '' })),
         lignes('Chiffres', d, 'resultats', [{ cle: 'valeur', libelle: 'Valeur', large: '110px' }, { cle: 'libelle', libelle: 'Libellé' }], () => ({ valeur: '', libelle: '' })),
         lignes('Journal', d, 'journal', [{ cle: 'date', mois: true, large: '150px' }, { cle: 'texte', libelle: 'Ce qui s\'est passé' }], () => ({ date: new Date().toISOString().slice(0, 7), texte: '' })),
@@ -558,21 +703,21 @@ function formulaire(type, d) {
     ];
   }
   if (type === 'passion') return [
-    h('div', { class: 'colonne' }, texte(d, 'titre', { class: 'titre-champ', placeholder: 'Titre' }),
-      champ('Accroche', texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 3 })), blocs(d), notes),
+    h('div', { class: 'colonne page' }, texte(d, 'titre', { class: 'titre-champ', placeholder: 'Titre' }),
+      grandir(texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 2, placeholder: 'Accroche' })), blocs(d), notes),
     h('aside', { class: 'reglages' }, visib, champ('Depuis', mois(d, 'depuis')), slug),
   ];
   if (type === 'experience') return [
-    h('div', { class: 'colonne' }, texte(d, 'intitule', { class: 'titre-champ', placeholder: 'Intitulé' }),
-      champ('Accroche', texte(d, 'accroche', { multi: true, rows: 3 }))),
+    h('div', { class: 'colonne page' }, texte(d, 'intitule', { class: 'titre-champ', placeholder: 'Intitulé' }),
+      grandir(texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 2, placeholder: 'Accroche' }))),
     h('aside', { class: 'reglages' }, visib,
       champ('Type', liste(d, 'type', [['formation', 'Formation'], ['stage', 'Stage'], ['emploi', 'Emploi'], ['certification', 'Certification'], ['benevolat', 'Bénévolat']])),
       champ('Organisation', liste(d, 'organisation', orgs)),
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' }, champ('Début', mois(d, 'debut')), champ('Fin', mois(d, 'fin'))), slug),
   ];
   return [ // groupe
-    h('div', { class: 'colonne' }, texte(d, 'titre', { class: 'titre-champ', placeholder: 'Titre' }),
-      champ('Accroche', texte(d, 'accroche', { multi: true, rows: 3 })),
+    h('div', { class: 'colonne page' }, texte(d, 'titre', { class: 'titre-champ', placeholder: 'Titre' }),
+      grandir(texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 2, placeholder: 'Accroche' })),
       lignes('Règles (groupe automatique)', d, 'regles', [{ cle: 'champ', options: [['tag', 'tag'], ['statut', 'statut'], ['type_fiche', 'type'], ['categorie_tag', 'catégorie de tag'], ['annee', 'année']] }, { cle: 'operateur', options: [['=', '='], ['!=', '≠'], ['>=', '≥'], ['<=', '≤']], large: '80px' }, { cle: 'valeur', libelle: 'Valeur' }], () => ({ champ: 'tag', operateur: '=', valeur: '' }))),
     h('aside', { class: 'reglages' }, visib,
       champ('Type', liste(d, 'type', [['etablissement', 'Établissement'], ['formation', 'Formation'], ['equipe', 'Équipe'], ['evenement', 'Événement'], ['collection', 'Collection']])),
@@ -599,7 +744,7 @@ async function vueFiche(slug) {
 
   const enregistrer = essayer(async () => {
     const invalide = zone.querySelector(':invalid');
-    if (invalide) { invalide.focus(); throw new Error('Un bloc contient du JSON invalide.'); }
+    if (invalide) { invalide.focus(); throw new Error('Un champ est invalide.'); }
     if (!d.slug) throw new Error('Il faut une adresse (slug).');
     if (type === 'experience') d.titre = d.intitule;
     const ancien = slug;
@@ -656,39 +801,192 @@ let raccourciEnregistrer = null;
 
 // --- Organisation : profil, personnes, organisations, tags ---------------------------------------------
 
-async function vueOrganisation() {
+const SOUS_ORGA = [['/organisation', 'Profil'], ['/organisation/personnes', 'Personnes'], ['/organisation/organisations', 'Organisations'], ['/organisation/tags', 'Tags']];
+const NOMS_CATEGORIES = { langage: 'Langages', techno: 'Outils et technos', theme: 'Thèmes', evenement: 'Événements' };
+const TYPES_LIEN_PERSONNE = [['site', 'Site'], ['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['email', 'E-mail'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['autre', 'Autre']];
+const EXEMPLES_BIO = [
+  'Étudiant en BUT informatique à l\'IUT d\'Orsay. Je fais des sites, des bots et des petits jeux, surtout pour des gens que je connais.',
+  'En BUT informatique à Orsay. J\'aime construire des outils qui servent vraiment, du bot Discord au site complet.',
+  'Étudiant en informatique à Orsay, je code des projets web et des bots, et je photographie le reste du temps.',
+];
+
+/** Identifiant unique dérivé d'un nom (jamais affiché). */
+function identifiant(base, pris) {
+  const racine = slugifier(base) || 'x';
+  let id = racine;
+  for (let n = 2; pris.includes(id); n++) id = `${racine}-${n}`;
+  return id;
+}
+
+async function enregistrerRefs(corps) {
+  etat.refs = await api('PUT', '/api/referentiels', corps);
+  toast('Enregistré');
+  rafraichir();
+}
+
+async function vueOrganisation(sous) {
   etat.refs = await api('GET', '/api/referentiels');
   const r = structuredClone(etat.refs);
-  const sauver = (cles, bouton) => essayer(async () => {
-    bouton.disabled = true;
-    try {
-      const corps = Object.fromEntries(cles.map((k) => [k, r[k]]));
-      etat.refs = await api('PUT', '/api/referentiels', corps);
-      etat.modifie = false;
-      toast('Enregistré');
-      rafraichir();
-    } finally { bouton.disabled = false; }
-  });
-  const section = (titre, cles, ...contenu) => {
-    const b = h('button', { class: 'btn plein', style: 'justify-self:start' }, 'Enregistrer');
-    b.onclick = sauver(cles, b);
-    return h('section', { class: 'section st colonne', style: 'gap:12px' }, h('h2', {}, titre), ...contenu, b);
-  };
+  const onglets = h('nav', { class: 'sous-onglets' }, SOUS_ORGA.map(([href, nom]) =>
+    h('a', { href, 'data-nav': true, 'aria-current': location.pathname === href ? 'page' : null }, nom)));
+  const vues = { '': orgaProfil, personnes: orgaPersonnes, organisations: orgaOrganisations, tags: orgaTags };
+  return [h('div', { class: 'vh' }, h('h1', {}, 'Organisation')), onglets, h('div', { class: 'st' }, await (vues[sous] || orgaProfil)(r))];
+}
+
+function orgaProfil(r) {
   const m = r.moi;
-  return [
-    h('div', { class: 'vh' }, h('h1', {}, 'Organisation')),
-    section('Profil', ['moi'],
-      h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, champ('Prénom', texte(m, 'prenom')), champ('Nom', texte(m, 'nom')),
-        champ('Titre', texte(m, 'titre')), champ('Ville', texte(m, 'ville')), champ('Disponibilité', texte(m, 'disponibilite')), champ('Photo', choixImage(m, 'photo'))),
-      champ('Bio (deux lignes au plus)', texte(m, 'bio', { multi: true, rows: 2 })),
-      lignes('Liens', m, 'liens', [{ cle: 'type', options: [['email', 'E-mail'], ['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['site', 'Site']], large: '130px' }, { cle: 'url', libelle: 'Adresse', large: '3fr' }], () => ({ type: 'site', url: '' }))),
-    section('Personnes', ['personnes'],
-      lignes('', r, 'personnes', [{ cle: 'id', libelle: 'identifiant' }, { cle: 'prenom', libelle: 'Prénom' }, { cle: 'nom', libelle: 'Nom' }], () => ({ id: '', prenom: '', liens: [] }))),
-    section('Organisations', ['organisations'],
-      lignes('', r, 'organisations', [{ cle: 'id', libelle: 'identifiant' }, { cle: 'nom', libelle: 'Nom', large: '2fr' }, { cle: 'ville', libelle: 'Ville' }, { cle: 'pays', libelle: 'Pays' }], () => ({ id: '', nom: '' }))),
-    section('Tags', ['tags', 'categories_tags'],
-      lignes('', r, 'tags', [{ cle: 'slug', libelle: 'slug' }, { cle: 'libelle', libelle: 'Libellé' }, { cle: 'categorie', options: r.categories_tags.map((c) => [c, c]) }], () => ({ slug: '', libelle: '', categorie: 'techno' }))),
-  ];
+  const bio = grandir(texte(m, 'bio', { multi: true, rows: 2, placeholder: 'Deux phrases : ce que tu fais, ce que tu aimes construire.' }));
+  const b = h('button', { class: 'btn plein' }, 'Enregistrer');
+  b.onclick = essayer(async () => { b.disabled = true; try { await enregistrerRefs({ moi: m }); etat.modifie = false; } finally { b.disabled = false; } });
+  return h('div', { class: 'profil-ed' },
+    h('div', { class: 'profil-tete' }, choixImage(m, 'photo', { jaquette: true, rond: true }),
+      h('div', { class: 'colonne', style: 'gap:6px;align-content:center' },
+        h('div', { class: 'nom-ed' }, texte(m, 'prenom', { placeholder: 'Prénom', class: 'titre-champ' }), texte(m, 'nom', { placeholder: 'Nom', class: 'titre-champ' })),
+        texte(m, 'titre', { placeholder: 'Ce que tu es (ex. Étudiant en BUT informatique)', class: 'sous-champ' }))),
+    h('div', { class: 'grille-2' },
+      champ('Ville', texte(m, 'ville', { placeholder: 'Orsay' })),
+      champ('Disponibilité', texte(m, 'disponibilite', { placeholder: 'ex. Cherche un stage d\'avril à juin 2027' }))),
+    h('div', { class: 'colonne', style: 'gap:8px' }, h('span', { class: 'champ-t' }, 'Bio'), bio,
+      h('div', { class: 'aide' },
+        h('p', {}, 'La phrase sous ton nom, en haut de l\'accueil. Dis ce que tu fais et ce qui t\'intéresse, sans slogan. Clique un exemple pour partir de lui :'),
+        h('div', { class: 'exemples' }, EXEMPLES_BIO.map((x) => h('button', { type: 'button', onclick: () => { m.bio = bio.value = x; bio.dispatchEvent(new Event('input')); } }, x))))),
+    lignes('Liens', m, 'liens', [{ cle: 'type', options: TYPES_LIEN_PERSONNE, large: '140px' }, { cle: 'url', libelle: 'Adresse', large: '3fr' }], () => ({ type: 'github', url: '' })),
+    h('div', {}, b));
+}
+
+/** Cartes cliquables, chacune ouvre une fenêtre d'édition. */
+function cartes(elements, carte, ajouter, libelleAjout) {
+  return h('div', { class: 'cartes' }, elements.map(carte),
+    h('button', { type: 'button', class: 'carte ajout-carte', onclick: ajouter }, h('span', { class: 'initiales' }, '+'), h('b', {}, libelleAjout)));
+}
+
+const initiales = (...noms) => noms.filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase();
+
+function orgaPersonnes(r) {
+  const usages = r.usages?.personnes || {};
+  const sauver = async () => { await enregistrerRefs({ personnes: r.personnes }); return vueRemplacer(orgaPersonnes(structuredClone(etat.refs))); };
+  const editer = (p, nouvelle) => {
+    const copie = structuredClone(p);
+    copie.liens = copie.liens || [];
+    const projets = usages[p.id] || [];
+    dialogue(nouvelle ? 'Nouvelle personne' : [p.prenom, p.nom].filter(Boolean).join(' '),
+      h('div', { class: 'colonne', style: 'gap:14px' },
+        h('div', { class: 'grille-2' }, champ('Prénom', texte(copie, 'prenom')), champ('Nom (facultatif)', texte(copie, 'nom'))),
+        lignes('Liens', copie, 'liens', [{ cle: 'type', options: TYPES_LIEN_PERSONNE, large: '120px' }, { cle: 'url', libelle: 'https://…', large: '2fr' }], () => ({ type: 'github', url: '' })),
+        projets.length ? h('div', { class: 'colonne', style: 'gap:6px' }, h('span', { class: 'champ-t' }, 'Projets'),
+          h('div', { class: 'choix' }, projets.map((x) => h('a', { class: 'puce', href: `/contenu/${x.slug}`, 'data-nav': true }, x.titre)))) : null),
+      [
+        (f) => nouvelle ? null : h('button', { class: 'btn danger', onclick: essayer(async () => {
+          if (projets.length) throw new Error('Retire-la d\'abord des projets où elle participe.');
+          if (!confirm(`Supprimer ${p.prenom} ?`)) return;
+          r.personnes = r.personnes.filter((x) => x !== p);
+          f();
+          await sauver();
+        }) }, 'Supprimer'),
+        (f) => h('button', { class: 'btn plein', onclick: essayer(async () => {
+          if (!copie.prenom?.trim()) throw new Error('Il faut au moins un prénom.');
+          copie.liens = copie.liens.filter((l) => l.url?.trim());
+          if (nouvelle) {
+            copie.id = identifiant(`${copie.prenom} ${copie.nom || ''}`, r.personnes.map((x) => x.id));
+            r.personnes.push(copie);
+          } else Object.assign(p, copie);
+          f();
+          etat.modifie = false;
+          await sauver();
+        }) }, 'Enregistrer'),
+      ], { quandFerme: () => { etat.modifie = false; } });
+  };
+  return cartes(r.personnes, (p) => {
+    const n = (usages[p.id] || []).length;
+    return h('button', { type: 'button', class: 'carte', onclick: () => editer(p) },
+      h('span', { class: 'initiales' }, initiales(p.prenom, p.nom)),
+      h('div', {}, h('b', {}, [p.prenom, p.nom].filter(Boolean).join(' ')),
+        h('div', { class: 'pale' }, n ? `${n} projet${n > 1 ? 's' : ''}` : 'aucun projet', p.liens?.length ? ` · ${p.liens.length} lien${p.liens.length > 1 ? 's' : ''}` : '')));
+  }, () => editer({ prenom: '', liens: [] }, true), 'Ajouter une personne');
+}
+
+function orgaOrganisations(r) {
+  const usages = r.usages?.organisations || {};
+  const sauver = async () => { await enregistrerRefs({ organisations: r.organisations }); return vueRemplacer(orgaOrganisations(structuredClone(etat.refs))); };
+  const editer = (o, nouvelle) => {
+    const copie = structuredClone(o);
+    const fiches = usages[o.id] || [];
+    dialogue(nouvelle ? 'Nouvelle organisation' : o.nom,
+      h('div', { class: 'colonne', style: 'gap:14px' },
+        champ('Nom', texte(copie, 'nom', { placeholder: 'ex. IUT d\'Orsay' })),
+        h('div', { class: 'grille-2' }, champ('Ville', texte(copie, 'ville')), champ('Pays', texte(copie, 'pays'))),
+        fiches.length ? h('div', { class: 'colonne', style: 'gap:6px' }, h('span', { class: 'champ-t' }, 'Utilisée par'),
+          h('div', { class: 'choix' }, fiches.map((x) => h('a', { class: 'puce', href: `/contenu/${x.slug}`, 'data-nav': true }, x.titre)))) : null),
+      [
+        (f) => nouvelle ? null : h('button', { class: 'btn danger', onclick: essayer(async () => {
+          if (fiches.length) throw new Error('Elle sert encore dans des fiches.');
+          if (!confirm(`Supprimer ${o.nom} ?`)) return;
+          r.organisations = r.organisations.filter((x) => x !== o);
+          f();
+          await sauver();
+        }) }, 'Supprimer'),
+        (f) => h('button', { class: 'btn plein', onclick: essayer(async () => {
+          if (!copie.nom?.trim()) throw new Error('Il faut un nom.');
+          if (nouvelle) {
+            copie.id = identifiant(copie.nom, r.organisations.map((x) => x.id));
+            r.organisations.push(copie);
+          } else Object.assign(o, copie);
+          f();
+          etat.modifie = false;
+          await sauver();
+        }) }, 'Enregistrer'),
+      ], { quandFerme: () => { etat.modifie = false; } });
+  };
+  return cartes(r.organisations, (o) => {
+    const n = (usages[o.id] || []).length;
+    return h('button', { type: 'button', class: 'carte', onclick: () => editer(o) },
+      h('span', { class: 'initiales' }, initiales(...o.nom.split(/\s+/).filter((m) => m.length > 2))),
+      h('div', {}, h('b', {}, o.nom), h('div', { class: 'pale' }, [o.ville, o.pays].filter(Boolean).join(', ') || ' ', n ? ` · ${n} fiche${n > 1 ? 's' : ''}` : '')));
+  }, () => editer({ nom: '' }, true), 'Ajouter une organisation');
+}
+
+function orgaTags(r) {
+  const usages = r.usages?.tags || {};
+  const sauver = async () => { await enregistrerRefs({ tags: r.tags, categories_tags: r.categories_tags }); return vueRemplacer(orgaTags(structuredClone(etat.refs))); };
+  const editer = (t, nouveau) => {
+    const copie = structuredClone(t);
+    const n = usages[t.slug] || 0;
+    dialogue(nouveau ? 'Nouveau tag' : t.libelle,
+      h('div', { class: 'colonne', style: 'gap:14px' },
+        champ('Nom', texte(copie, 'libelle', { placeholder: 'ex. Python' })),
+        champ('Catégorie', liste(copie, 'categorie', r.categories_tags.map((c) => [c, NOMS_CATEGORIES[c] || c]))),
+        nouveau ? null : h('p', { class: 'pale', style: 'margin:0' }, n ? `Sur ${n} fiche${n > 1 ? 's' : ''}.` : 'Sur aucune fiche.')),
+      [
+        (f) => nouveau ? null : h('button', { class: 'btn danger', onclick: essayer(async () => {
+          if (!confirm(n ? `Retirer « ${t.libelle} » de ${n} fiche${n > 1 ? 's' : ''} et le supprimer ?` : `Supprimer « ${t.libelle} » ?`)) return;
+          r.tags = r.tags.filter((x) => x !== t);
+          f();
+          await sauver();
+        }) }, 'Supprimer'),
+        (f) => h('button', { class: 'btn plein', onclick: essayer(async () => {
+          if (!copie.libelle?.trim()) throw new Error('Il faut un nom.');
+          if (nouveau) {
+            copie.slug = identifiant(copie.libelle, r.tags.map((x) => x.slug));
+            r.tags.push(copie);
+          } else Object.assign(t, copie);
+          f();
+          await sauver();
+        }) }, 'Enregistrer'),
+      ], { quandFerme: () => { etat.modifie = false; } });
+  };
+  return h('div', { class: 'colonne', style: 'gap:26px' }, r.categories_tags.map((cat) => {
+    const tags = r.tags.filter((t) => t.categorie === cat);
+    return h('section', { class: 'colonne', style: 'gap:10px' }, h('h2', { class: 'cat-titre' }, NOMS_CATEGORIES[cat] || cat, h('span', { class: 'mono pale' }, tags.length)),
+      h('div', { class: 'puces-tags' }, tags.map((t) => h('button', { type: 'button', onclick: () => editer(t) }, t.libelle,
+        h('span', { class: 'mono' }, usages[t.slug] || 0))),
+        h('button', { type: 'button', class: 'ajout-tag', onclick: () => editer({ libelle: '', categorie: cat }, true) }, '+ Ajouter')));
+  }));
+}
+
+/** Remplace le contenu de la sous-page sans recharger tout l'espace. */
+function vueRemplacer(el) {
+  const zone = document.querySelector('main > .st');
+  if (zone) transition(() => zone.replaceChildren(el));
 }
 
 // --- Partage : sauvegarde, passkeys ---------------------------------------------------------------------
@@ -720,7 +1018,17 @@ async function vuePartage() {
           transition(rendre);
         }) }, 'Retirer')))),
       h('div', { style: 'display:flex;gap:8px' },
-        h('button', { class: 'btn', onclick: essayer(async () => { await inscrirePasskey(''); toast('Passkey ajoutée'); transition(rendre); }) }, 'Ajouter une passkey'),
+        h('button', { class: 'btn plein', onclick: essayer(async () => {
+          const { code } = await api('POST', '/api/auth/code');
+          const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && voile.remove() }, h('div', { class: 'dialogue' },
+            h('h2', {}, 'Ajouter un appareil'),
+            h('p', { class: 'doux' }, 'Sur le téléphone, ouvre admin.myprisme.fr, touche « Nouvel appareil ? Utiliser un code », puis saisis :'),
+            h('p', { class: 'code-appareil mono' }, code),
+            h('p', { class: 'pale' }, 'Valable 15 minutes, une seule fois.'),
+            h('button', { class: 'btn', style: 'justify-self:end', onclick: () => { voile.remove(); transition(rendre); } }, 'Fermer')));
+          document.body.append(voile);
+        }) }, 'Ajouter un appareil (téléphone…)'),
+        h('button', { class: 'btn', onclick: essayer(async () => { await inscrirePasskey(''); toast('Passkey ajoutée'); transition(rendre); }) }, 'Autre passkey sur cet appareil'),
         h('button', { class: 'btn danger', onclick: essayer(async () => {
           if (!confirm('Déconnecter tous les appareils, celui-ci compris ?')) return;
           await api('POST', '/api/auth/deconnecter-tout');

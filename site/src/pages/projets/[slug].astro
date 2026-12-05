@@ -3,8 +3,8 @@ import Base from '../../layouts/Base.astro';
 import Apercu from '../../components/Apercu.astro';
 import Etiquettes from '../../components/Etiquettes.astro';
 import Statut from '../../components/Statut.astro';
-import Galerie from '../../components/Galerie.astro';
-import { projets, periode, cadre, monRole, equipe, personne, rempli, essai, date, etiquettes } from '../../lib/contenu';
+import Bloc from '../../components/Bloc.astro';
+import { projets, periode, cadre, monRole, equipe, personne, rempli, essai, date, etiquettes, blocUtile } from '../../lib/contenu';
 
 export function getStaticPaths() {
   return projets.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -14,7 +14,7 @@ const url = essai(p);
 const role = monRole(p);
 const avec = equipe(p);
 const chiffres = (p.resultats ?? []).filter((r: any) => rempli(r.valeur));
-const blocs = (p.blocs ?? []).filter((b: any) => (b.type === 'texte' && rempli(b.contenu)) || (b.type === 'galerie' && b.elements?.some((e: any) => e?.media)));
+const blocs = (p.blocs ?? []).filter(blocUtile);
 const { langages, outils } = etiquettes(p);
 const LIBELLE_LIEN: Record<string, string> = { site: 'Site', demo: 'Démo', github: 'GitHub', video: 'Vidéo' };
 const liens = (p.liens ?? []).map((l: any) => ({ ...l, texte: l.libelle ?? LIBELLE_LIEN[l.type] ?? l.type }));
@@ -41,7 +41,7 @@ let i = 0;
         {blocs.map((b: any) => (
           <section class="st" style={`--i:${++i}`}>
             {rempli(b.titre) && <h2>{b.titre}</h2>}
-            {b.type === 'galerie' ? <Galerie elements={b.elements} /> : <p>{b.contenu}</p>}
+            <Bloc b={b} />
           </section>
         ))}
         {p.journal?.length > 0 && (
