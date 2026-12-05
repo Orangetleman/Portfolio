@@ -16,3 +16,6 @@ SOURCE_SITE = Path(os.environ.get('PORTFOLIO_SOURCE', RACINE_DEPOT / 'site'))
 VERSIONS = Path(os.environ.get('PORTFOLIO_VERSIONS', RACINE_DEPOT / 'api' / 'versions'))
 ACTUEL = Path(os.environ.get('PORTFOLIO_ACTUEL', RACINE_DEPOT / 'api' / 'actuel'))
 GARDER = 5
+
+# Photos envoyées depuis l'admin (converties en WebP), copiées dans le site à chaque publication.
+MEDIAS = Path(os.environ.get('PORTFOLIO_MEDIAS', RACINE_DEPOT / 'api' / 'medias'))

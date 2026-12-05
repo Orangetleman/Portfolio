@@ -304,6 +304,104 @@ function nouvelleFiche(type = filtreType) {
   titre.focus();
 }
 
+// --- médiathèque -------------------------------------------------------------------------------------------
+
+async function envoyerFichiers(fichiers) {
+  const sortie = [];
+  for (const f of fichiers) {
+    if (!f.type.startsWith('image/')) continue;
+    toast(`Envoi de ${f.name}…`);
+    const r = await fetch('/api/medias', { method: 'POST', credentials: 'same-origin', body: f });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Envoi raté');
+    sortie.push(d);
+  }
+  return sortie;
+}
+
+/** Ouvre la médiathèque ; renvoie l'image choisie (ou null). Sans « choisir », sert à gérer. */
+function mediatheque({ choisir = false } = {}) {
+  return new Promise(async (fin) => {
+    let medias = await api('GET', '/api/medias');
+    const grille = h('div', { class: 'grille-medias' });
+    const fichier = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
+    const fermer = (m = null) => { voile.remove(); fin(m); };
+    const fiche = (m) => {
+      const alt = h('input', { type: 'text', value: m.texte_alt || '', placeholder: 'Texte alternatif (ce que montre l\'image)' });
+      const leg = h('input', { type: 'text', value: m.legende || '', placeholder: 'Légende' });
+      const sauver = essayer(async () => { Object.assign(m, await api('PUT', `/api/medias/${m.id_media}`, { ...m, texte_alt: alt.value || null, legende: leg.value || null })); });
+      alt.addEventListener('change', sauver);
+      leg.addEventListener('change', sauver);
+      return h('figure', { class: 'media' + (m.texte_alt ? '' : ' sans-alt') },
+        h('button', { type: 'button', class: 'vignette', title: choisir ? 'Choisir cette image' : '', onclick: () => choisir && fermer(m) },
+          h('img', { src: m.url, alt: m.texte_alt || '', loading: 'lazy' })),
+        alt, leg,
+        h('figcaption', { class: 'mono pale' }, `${m.largeur} × ${m.hauteur}`, m.reglages ? ` · ${m.reglages}` : ''),
+        h('button', { type: 'button', class: 'lien', onclick: essayer(async () => {
+          if (!confirm('Supprimer cette image ?')) return;
+          await api('DELETE', `/api/medias/${m.id_media}`);
+          medias = medias.filter((x) => x !== m);
+          remplir();
+        }) }, 'Supprimer'));
+    };
+    const remplir = () => grille.replaceChildren(...(medias.length ? medias.map(fiche) : [h('p', { class: 'vide' }, 'Aucune image. Glisse des photos ici.')]));
+    const ajouter = essayer(async (liste) => {
+      const nouveaux = await envoyerFichiers([...liste]);
+      medias = [...nouveaux, ...medias.filter((m) => !nouveaux.some((n) => n.id_media === m.id_media))];
+      remplir();
+      toast(nouveaux.length > 1 ? `${nouveaux.length} images ajoutées` : 'Image ajoutée');
+    });
+    fichier.onchange = () => ajouter(fichier.files);
+    const boite = h('div', { class: 'dialogue large' },
+      h('div', { class: 'vh', style: 'margin:0' }, h('h2', {}, choisir ? 'Choisir une image' : 'Médiathèque'),
+        h('div', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn plein', onclick: () => fichier.click() }, 'Envoyer des photos'),
+          h('button', { class: 'btn', onclick: () => fermer() }, 'Fermer'), fichier)),
+      h('p', { class: 'pale' }, 'Converties en WebP ; le lieu et les autres métadonnées sont retirés.'),
+      grille);
+    boite.addEventListener('dragover', (e) => { e.preventDefault(); boite.classList.add('depot'); });
+    boite.addEventListener('dragleave', () => boite.classList.remove('depot'));
+    boite.addEventListener('drop', (e) => { e.preventDefault(); boite.classList.remove('depot'); ajouter(e.dataTransfer.files); });
+    const voile = h('div', { class: 'voile', style: 'padding-top:5vh', onclick: (e) => e.target === voile && fermer() }, boite);
+    document.body.append(voile);
+    remplir();
+  });
+}
+
+function choixImage(objet, cle) {
+  const apercu = () => objet[cle] && !aEcrire(objet[cle]) ? h('img', { src: objet[cle], alt: '', class: 'mini-img' }) : h('span', { class: 'pale' }, 'Aucune');
+  const zone = h('div', { class: 'choix-image' }, apercu());
+  return h('div', { class: 'couleur' }, zone,
+    h('button', { type: 'button', class: 'btn', onclick: essayer(async () => {
+      const m = await mediatheque({ choisir: true });
+      if (!m) return;
+      objet[cle] = m.url;
+      zone.replaceChildren(apercu());
+      marquer();
+    }) }, 'Choisir…'),
+    h('button', { type: 'button', class: 'lien', onclick: () => { objet[cle] = null; zone.replaceChildren(apercu()); marquer(); } }, 'Retirer'));
+}
+
+/** Bloc galerie : des images de la médiathèque, avec leur texte alternatif et leur légende. */
+function editeurGalerie(b) {
+  b.elements = (b.elements || []).filter((e) => e && typeof e === 'object');
+  const boite = h('div', { class: 'galerie-ed' });
+  const remplir = () => boite.replaceChildren(...b.elements.map((e, i) => h('figure', { class: 'media' },
+    h('img', { src: e.media, alt: e.alt || '' }),
+    texte(e, 'alt', { placeholder: 'Texte alternatif' }), texte(e, 'legende', { placeholder: 'Légende' }),
+    h('div', { style: 'display:flex;gap:10px' },
+      i > 0 ? h('button', { type: 'button', class: 'lien', onclick: () => { [b.elements[i - 1], b.elements[i]] = [b.elements[i], b.elements[i - 1]]; marquer(); remplir(); } }, '← Avant') : null,
+      h('button', { type: 'button', class: 'lien', onclick: () => { b.elements.splice(i, 1); marquer(); remplir(); } }, 'Retirer')))),
+  h('button', { type: 'button', class: 'btn ajout-img', onclick: essayer(async () => {
+    const m = await mediatheque({ choisir: true });
+    if (!m) return;
+    b.elements.push({ media: m.url, alt: m.texte_alt || '', legende: m.legende || '' });
+    marquer();
+    remplir();
+  }) }, '+ Image'));
+  remplir();
+  return boite;
+}
+
 // --- Contenu : l'éditeur ------------------------------------------------------------------------------------
 
 function marquer() {
@@ -375,6 +473,7 @@ function blocs(d) {
     const reste = Object.fromEntries(Object.entries(b).filter(([k]) => !['type', 'titre'].includes(k)));
     let corps;
     if (b.type === 'texte') corps = texte(b, 'contenu', { multi: true, rows: 4, placeholder: 'Texte' });
+    else if (b.type === 'galerie') corps = editeurGalerie(b);
     else {
       corps = h('textarea', { class: 'json', rows: 5, value: JSON.stringify(reste, null, 2) });
       corps.addEventListener('input', () => {
@@ -580,7 +679,7 @@ async function vueOrganisation() {
     h('div', { class: 'vh' }, h('h1', {}, 'Organisation')),
     section('Profil', ['moi'],
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, champ('Prénom', texte(m, 'prenom')), champ('Nom', texte(m, 'nom')),
-        champ('Titre', texte(m, 'titre')), champ('Ville', texte(m, 'ville')), champ('Disponibilité', texte(m, 'disponibilite')), champ('Photo (adresse)', texte(m, 'photo'))),
+        champ('Titre', texte(m, 'titre')), champ('Ville', texte(m, 'ville')), champ('Disponibilité', texte(m, 'disponibilite')), champ('Photo', choixImage(m, 'photo'))),
       champ('Bio (deux lignes au plus)', texte(m, 'bio', { multi: true, rows: 2 })),
       lignes('Liens', m, 'liens', [{ cle: 'type', options: [['email', 'E-mail'], ['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['site', 'Site']], large: '130px' }, { cle: 'url', libelle: 'Adresse', large: '3fr' }], () => ({ type: 'site', url: '' }))),
     section('Personnes', ['personnes'],
@@ -610,7 +709,9 @@ async function vuePartage() {
       h('p', { class: 'doux' }, 'Tout le contenu en JSON, brouillons compris. Le fichier se réimporte ici.'),
       h('div', { style: 'display:flex;gap:8px' }, h('a', { class: 'btn', href: '/api/sauvegarde', download: 'portfolio-sauvegarde.json' }, 'Télécharger'),
         h('button', { class: 'btn', onclick: () => fichier.click() }, 'Restaurer…'), fichier)),
-    h('section', { class: 'section st colonne', style: 'gap:10px;--i:1' }, h('h2', {}, 'Passkeys'),
+    h('section', { class: 'section st colonne', style: 'gap:10px;--i:1' }, h('h2', {}, 'Images'),
+      h('div', {}, h('button', { class: 'btn', onclick: () => mediatheque() }, 'Ouvrir la médiathèque'))),
+    h('section', { class: 'section st colonne', style: 'gap:10px;--i:2' }, h('h2', {}, 'Passkeys'),
       h('ul', { class: 'liste' }, pks.map((p) => h('li', {}, h('b', { style: 'flex:1' }, p.appareil || 'Passkey'), h('span', { class: 'mono pale' }, quand(p.cree_le)),
         h('button', { class: 'lien', onclick: essayer(async () => {
           if (!confirm('Retirer cette passkey ?')) return;
@@ -636,6 +737,7 @@ function palette() {
     { titre: 'Publier', type: 'action', faire: () => essayer(publier)() },
     { titre: 'Nouveau projet', type: 'action', faire: () => { aller('/contenu'); setTimeout(() => nouvelleFiche('projet'), 300); } },
     { titre: 'Nouvelle passion', type: 'action', faire: () => { aller('/contenu'); setTimeout(() => nouvelleFiche('passion'), 300); } },
+    { titre: 'Médiathèque', type: 'action', faire: () => mediatheque() },
     ...ESPACES.map(([href, l]) => ({ titre: l, type: 'aller', faire: () => aller(href) })),
     ...etat.refs.fiches.map((f) => ({ titre: f.titre, type: TYPES[f.type], faire: () => aller(`/contenu/${f.slug}`) })),
   ];

@@ -25,3 +25,4 @@ api/.venv/
 api/local.db*
 api/versions/
 api/actuel
+api/medias/

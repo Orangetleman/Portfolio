@@ -137,3 +137,17 @@ pre.journal{max-height:300px;overflow:auto;background:var(--surface2);border-rad
   .top{gap:10px;padding:0 14px;overflow-x:auto}.cherche kbd{display:none}.marque span{display:none}
 }
 .bloc .tete input{flex:1}.bloc .tete select{width:auto;flex:none}
+
+/* médiathèque */
+.dialogue.large{width:min(980px,94vw);max-height:88vh;overflow:auto}
+.dialogue.depot{outline:2px dashed var(--accent);outline-offset:-8px}
+.grille-medias,.galerie-ed{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.media{margin:0;display:grid;gap:6px;align-content:start}
+.media img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--surface2);display:block}
+.media input{padding:5px 8px!important;font-size:13px}
+.media.sans-alt img{outline:2px solid #ffd23f;outline-offset:-2px}
+.vignette{padding:0;border:0;background:none;cursor:pointer;border-radius:8px;transition:transform .2s var(--ease)}
+.vignette:hover{transform:scale(1.02)}
+.ajout-img{aspect-ratio:4/3;justify-content:center;border-style:dashed}
+.choix-image{width:64px;height:64px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--ligne2);flex:none}
+.mini-img{width:100%;height:100%;object-fit:cover}

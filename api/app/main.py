@@ -8,12 +8,13 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, config, donnees, publier
+from . import auth, config, donnees, medias, publier
 from .base import base
 
 ADMIN = Path(__file__).resolve().parents[1] / 'admin'
 app = FastAPI(title='Portfolio', docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.routeur)
+app.include_router(medias.routeur)
 
 
 @app.middleware('http')
@@ -235,6 +236,14 @@ async def restaurer(request: Request):
 # --- interface ------------------------------------------------------------------------------------
 
 app.mount('/static', StaticFiles(directory=ADMIN), name='static')
+
+
+@app.get('/medias/{nom}', include_in_schema=False, dependencies=[session])
+def media(nom: str):
+    chemin = config.MEDIAS / nom
+    if '/' in nom or '\\' in nom or not chemin.is_file():
+        raise HTTPException(404)
+    return FileResponse(chemin, headers={'Cache-Control': 'private, max-age=86400'})
 
 
 @app.get('/{chemin:path}', include_in_schema=False)

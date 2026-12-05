@@ -218,3 +218,10 @@ a.pil:hover{border-color:var(--texte)}
 .marque{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:420px){.ne{flex-direction:column;align-items:stretch}.ne .ap{width:100%}}
 @media(max-width:720px){.vivant iframe{aspect-ratio:auto;height:75vh}}
+
+/* galeries (photos envoyées depuis l'admin) */
+.galerie{columns:3 220px;column-gap:12px}
+.galerie figure{margin:0 0 12px;break-inside:avoid}
+.galerie img{width:100%;height:auto;border-radius:10px;background:var(--surface2);transition:transform .4s var(--ease),filter .3s}
+.galerie a:hover img{transform:scale(1.015);filter:brightness(1.05)}
+.galerie figcaption{font-size:13px;color:var(--pale);margin-top:4px}

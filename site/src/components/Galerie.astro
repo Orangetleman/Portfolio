@@ -1,0 +1,15 @@
+---
+import { rempli } from '../lib/contenu';
+interface Props { elements: any[] }
+const images = (Astro.props.elements ?? []).filter((e: any) => e && typeof e === 'object' && e.media);
+---
+{images.length > 0 && (
+  <div class="galerie">
+    {images.map((e: any) => (
+      <figure>
+        <a href={e.media} target="_blank" rel="noopener"><img src={e.media} alt={e.alt ?? ''} loading="lazy" decoding="async" /></a>
+        {rempli(e.legende) && <figcaption>{e.legende}</figcaption>}
+      </figure>
+    ))}
+  </div>
+)}

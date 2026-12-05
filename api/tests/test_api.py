@@ -94,3 +94,23 @@ def test_interface_servie(client):
     r = t.get('/contenu/piou')
     assert r.status_code == 200 and 'admin.js' in r.text
     assert "script-src 'self'" in r.headers['content-security-policy']
+
+
+def test_envoyer_une_photo(client, tmp_path, monkeypatch):
+    import io
+    from PIL import Image
+    t, c = client
+    monkeypatch.setattr(config, 'MEDIAS', tmp_path)
+    t.cookies.set('session', 'jeton-test')
+    img = io.BytesIO()
+    Image.new('RGB', (4000, 3000), '#3fc79a').save(img, 'JPEG')
+    m = t.post('/api/medias', content=img.getvalue(), headers=ORIGINE).json()
+    assert m['largeur'] == 2400 and m['url'].endswith('.webp')
+    assert (tmp_path / m['fichier']).exists()
+    assert t.get(m['url']).status_code == 200
+    assert t.post('/api/medias', content=b'pas une image', headers=ORIGINE).status_code == 415
+    # utilisée comme photo de profil : impossible à supprimer
+    moi = t.get('/api/referentiels').json()['moi']
+    moi['photo'] = m['url']
+    t.put('/api/referentiels', json={'moi': moi}, headers=ORIGINE)
+    assert t.delete(f"/api/medias/{m['id_media']}", headers=ORIGINE).status_code == 409
