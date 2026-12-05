@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -49,10 +50,18 @@ def _publier(idp: int):
         # sous Windows, Node peut planter en quittant alors que le build a réussi : on juge sur le résultat
         if not (dist / 'index.html').exists() or not (dist / '404.html').exists():
             raise RuntimeError('le build n\'a pas produit le site')
-        if config.MEDIAS.is_dir():
-            shutil.copytree(config.MEDIAS, dist / 'medias', dirs_exist_ok=True)
         cible = config.VERSIONS / version
         shutil.copytree(dist, cible)
+        # seuls les médias utilisés par le contenu publié sortent ; liens durs : pas de copie en double
+        (cible / 'medias').mkdir(exist_ok=True)
+        texte = contenu.read_text(encoding='utf-8')
+        for nom in sorted(set(re.findall(r'/medias/([0-9a-f]{16}\.[a-z0-9]+)', texte))):
+            source = config.MEDIAS / nom
+            if source.is_file():
+                try:
+                    os.link(source, cible / 'medias' / nom)
+                except OSError:
+                    shutil.copy2(source, cible / 'medias' / nom)
         tmp = config.ACTUEL.with_name(config.ACTUEL.name + '.tmp')
         if tmp.is_symlink() or tmp.exists():
             tmp.unlink()

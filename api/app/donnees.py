@@ -36,7 +36,27 @@ def connecter(chemin: Path | str | None = None) -> sqlite3.Connection:
     c.execute('PRAGMA busy_timeout = 5000')
     if neuve or not c.execute("SELECT 1 FROM sqlite_master WHERE name='fiche'").fetchone():
         c.executescript(SCHEMA.read_text(encoding='utf-8'))
+    _migrer(c)
     return c
+
+
+# Colonnes ajoutées après coup : une base existante les reçoit au démarrage.
+MIGRATIONS = {'media': [('nom_original', 'TEXT'), ('poids', 'INTEGER'), ('dossier', 'TEXT'), ('ajoute_le', 'TEXT')]}
+
+
+def _migrer(c):
+    for table, colonnes in MIGRATIONS.items():
+        existantes = {r[1] for r in c.execute(f'PRAGMA table_info({table})')}
+        for nom, type_ in colonnes:
+            if nom not in existantes:
+                c.execute(f'ALTER TABLE {table} ADD COLUMN {nom} {type_}')
+                if (table, nom) == ('media', 'poids') and config.MEDIAS.is_dir():
+                    for r in c.execute('SELECT id_media, fichier FROM media').fetchall():
+                        f = config.MEDIAS / r[1]
+                        if f.exists():
+                            c.execute('UPDATE media SET poids=? WHERE id_media=?', (f.stat().st_size, r[0]))
+                if (table, nom) == ('media', 'ajoute_le'):
+                    c.execute("UPDATE media SET ajoute_le = datetime('now') WHERE ajoute_le IS NULL")
 
 
 @contextmanager

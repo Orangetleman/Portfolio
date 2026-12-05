@@ -109,7 +109,11 @@ CREATE TABLE media (
   pris_le    TEXT,
   appareil   TEXT,
   objectif   TEXT,
-  reglages   TEXT            -- ex. « 35 mm · f/2 · 1/250 s · ISO 200 »
+  reglages   TEXT,           -- ex. « 35 mm · f/2 · 1/250 s · ISO 200 »
+  nom_original TEXT,         -- nom du fichier envoyé, pour s'y retrouver
+  poids      INTEGER,        -- octets
+  dossier    TEXT,           -- rangement libre dans la médiathèque
+  ajoute_le  TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE categorie_tag (

@@ -279,3 +279,48 @@ a.puce{text-decoration:none}
   .barre .mono{display:none}
 }
 .liste .arbre-boite li,.liste .hors li{border-bottom:0}.liste li.noeud{display:block;padding:0}.liste li.feuille{display:flex;padding:5px 0}
+
+/* --- Médias --- */
+.medias{position:relative;display:grid;gap:14px;border-radius:16px;transition:outline-color .2s;outline:2px dashed transparent;outline-offset:8px}
+.medias.depot{outline-color:var(--accent)}
+.outils-m{display:flex;gap:8px;flex-wrap:wrap}
+.outils-m input[type=search]{flex:1;min-width:200px}
+.outils-m select{width:auto}
+.filt .n{font-family:var(--mono);font-size:11px;margin-left:6px;opacity:.6}
+.filt{margin:0}
+.dossiers{display:flex;gap:4px;flex-wrap:wrap}
+.dossiers button{border:0;background:none;color:var(--doux);padding:4px 10px;border-radius:8px;cursor:pointer;font-size:14px;transition:background .2s,color .2s}
+.dossiers button:hover{color:var(--texte)}
+.dossiers button[aria-pressed=true]{background:var(--surface2);color:var(--texte)}
+.grille-m{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.tuile-m{margin:0;display:grid;gap:6px;cursor:pointer;outline:none;animation:monte .3s var(--ease) both}
+.tuile-m .cadre{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--surface2);border:1px solid var(--ligne);transition:border-color .2s,transform .25s var(--ease),box-shadow .25s}
+.tuile-m .cadre>img,.tuile-m .cadre>video{width:100%;height:100%;object-fit:cover;display:block}
+.tuile-m:hover .cadre,.tuile-m:focus-visible .cadre{border-color:var(--ligne2);transform:translateY(-2px);box-shadow:0 14px 30px -16px #000}
+.tuile-m.choisie .cadre{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.tuile-m input[type=checkbox]{position:absolute;top:8px;left:8px;width:20px;height:20px;accent-color:var(--accent);opacity:0;transition:opacity .15s;cursor:pointer}
+.tuile-m:hover input[type=checkbox],.tuile-m.choisie input[type=checkbox],.en-selection .tuile-m input[type=checkbox]{opacity:1}
+.tuile-m .type{position:absolute;bottom:8px;left:8px;font-family:var(--mono);font-size:11px;background:#000b;color:#fff;border-radius:6px;padding:2px 7px}
+.tuile-m figcaption{display:grid;gap:2px;font-size:13px}
+.tuile-m .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tuile-m .infos{display:flex;gap:8px;font-size:12px;color:var(--pale)}
+.tuile-m .infos i{font-style:normal}
+.tuile-m .libre{color:var(--doux)}
+.tuile-m .alerte{color:#ffd23f}
+.icone-pdf{width:100%;height:100%;display:grid;place-items:center;font-family:var(--titre);font-size:28px;font-weight:650;color:var(--alerte);background:linear-gradient(160deg,var(--surface2),var(--surface))}
+.icone-pdf.grand{aspect-ratio:4/3;border-radius:12px;text-decoration:none;align-content:center;gap:4px}
+.icone-pdf small{font-family:"PF Texte",system-ui,sans-serif;font-size:13px;font-weight:400;color:var(--doux)}
+.envoi .cadre{display:grid;place-items:center;align-content:center;gap:10px;padding:16px}
+.jauge{width:100%;height:6px;border-radius:99px;background:var(--ligne);overflow:hidden}
+.jauge i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .2s}
+.vide-m{grid-column:1/-1;padding:60px 20px;text-align:center;color:var(--pale);border:1px dashed var(--ligne2);border-radius:16px}
+.barre-lot{position:sticky;bottom:16px;z-index:6;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-self:center;padding:10px 14px;border:1px solid var(--ligne2);border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 20px 50px -20px #000;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .25s,transform .3s var(--ease)}
+.barre-lot.vue{opacity:1;transform:none;pointer-events:auto}
+.tiroir.large-t{width:min(460px,96vw);display:grid;gap:18px;align-content:start}
+.apercu-m img,.apercu-m video{width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:var(--surface2);display:block}
+.infos-m{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;font-size:14px}
+.infos-m dt{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--pale)}
+.infos-m dd{margin:2px 0 0}
+.actions-m{display:flex;flex-wrap:wrap;gap:8px}
+.dialogue.large .medias{margin-top:4px}
+@media(max-width:700px){.grille-m{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.tuile-m input[type=checkbox]{opacity:1}}

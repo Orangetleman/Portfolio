@@ -21,7 +21,9 @@ const image = (e: any) => (rempli(e?.image) ? e.image : null);
 )}
 {b.type === 'citation' && <blockquote class="cit"><p>{b.contenu}</p>{rempli(b.auteur) && <cite>{b.auteur}</cite>}</blockquote>}
 {b.type === 'compteur' && <div class="chif seul"><div><b>{b.valeur}</b>{rempli(b.libelle) && <span>{b.libelle}</span>}</div></div>}
-{b.type === 'video' && <a class="video" href={b.url} target="_blank" rel="noopener">Voir la vidéo ↗</a>}
+{b.type === 'video' && (b.url.startsWith('/medias/')
+  ? <video class="lecteur" src={b.url} controls preload="metadata" playsinline></video>
+  : <a class="video" href={b.url} target="_blank" rel="noopener">Voir la vidéo ↗</a>)}
 {b.type === 'collection' && b.affichage === 'details' && (
   <ul class="detail">
     {elements.map((e: any) => (

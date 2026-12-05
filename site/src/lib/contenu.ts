@@ -92,7 +92,7 @@ export function blocUtile(b: any): boolean {
     case 'en_ce_moment': return rempli(b.contenu?.titre) || rempli(b.contenu?.texte);
     case 'citation': return rempli(b.contenu);
     case 'compteur': return rempli(String(b.valeur ?? ''));
-    case 'video': return rempli(b.url) && /^https:\/\//.test(b.url);
+    case 'video': return rempli(b.url) && /^(https:\/\/|\/medias\/)/.test(b.url);
     default: return false;
   }
 }

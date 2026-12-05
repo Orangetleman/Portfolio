@@ -127,3 +127,46 @@ def test_conflit_de_version(client):
     t.put('/api/fiches/piou', json={'donnees': d}, headers=ORIGINE)
     assert t.put('/api/fiches/piou', json={'donnees': d, 'version': v}, headers=ORIGINE).status_code == 409
     assert t.put('/api/fiches/piou', json={'donnees': d, 'version': v, 'forcer': True}, headers=ORIGINE).status_code == 200
+
+
+def test_medias_pdf_remplacer_et_lot(client, tmp_path, monkeypatch):
+    import io
+    from PIL import Image
+    t, c = client
+    monkeypatch.setattr(config, 'MEDIAS', tmp_path)
+    t.cookies.set('session', 'jeton-test')
+    pdf = t.post('/api/medias?nom=CV.pdf&dossier=Documents', content=b'%PDF-1.4 essai', headers=ORIGINE).json()
+    assert pdf['type'] == 'pdf' and pdf['fichier'].endswith('.pdf') and pdf['dossier'] == 'Documents' and pdf['nom_original'] == 'CV.pdf'
+    def image(couleur):
+        b = io.BytesIO()
+        Image.new('RGB', (40, 30), couleur).save(b, 'PNG')
+        return b.getvalue()
+    a = t.post('/api/medias', content=image('red'), headers=ORIGINE).json()
+    # a sert dans une galerie de Piou
+    d = t.get('/api/fiches/piou').json()['donnees']
+    d.setdefault('blocs', []).append({'type': 'galerie', 'elements': [{'media': a['url'], 'alt': 'x'}]})
+    t.put('/api/fiches/piou', json={'donnees': d}, headers=ORIGINE)
+    liste = {m['id_media']: m for m in t.get('/api/medias').json()}
+    assert liste[a['id_media']]['usages'][0]['slug'] == 'piou' and liste[pdf['id_media']]['usages'] == []
+    # remplacer : la fiche pointe vers le nouveau fichier, l'ancien disparaît
+    b = t.post(f"/api/medias/{a['id_media']}/remplacer", content=image('blue'), headers=ORIGINE).json()
+    assert b['url'] != a['url'] and b['usages'][0]['slug'] == 'piou'
+    assert b['url'] in str(t.get('/api/fiches/piou').json()['donnees']['blocs'])
+    assert not (tmp_path / a['fichier']).exists()
+    # lot : le PDF libre part, l'image utilisée reste
+    r = t.post('/api/medias/lot', json={'ids': [pdf['id_media'], b['id_media']], 'action': 'supprimer'}, headers=ORIGINE).json()
+    assert r['faits'] == [pdf['id_media']] and r['refuses'][0]['id'] == b['id_media']
+
+
+def test_migration_ancienne_base(tmp_path):
+    import sqlite3
+    from app import donnees
+    chemin = tmp_path / 'vieille.db'
+    v = sqlite3.connect(chemin)
+    v.executescript((config.RACINE_DEPOT / 'db' / 'schema.sql').read_text(encoding='utf-8').replace(
+        "  nom_original TEXT,         -- nom du fichier envoyé, pour s'y retrouver\n  poids      INTEGER,        -- octets\n"
+        "  dossier    TEXT,           -- rangement libre dans la médiathèque\n  ajoute_le  TEXT DEFAULT (datetime('now'))\n", '').replace(
+        "  reglages   TEXT,           -- ex.", "  reglages   TEXT            -- ex."))
+    v.close()
+    c = donnees.connecter(chemin)
+    assert {'poids', 'dossier', 'ajoute_le', 'nom_original'} <= {r[1] for r in c.execute('PRAGMA table_info(media)')}

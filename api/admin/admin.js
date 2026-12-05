@@ -60,7 +60,7 @@ function transition(f) {
 
 // --- navigation ---------------------------------------------------------------------------------
 
-const ESPACES = [['/', 'Bureau'], ['/contenu', 'Contenu'], ['/organisation', 'Organisation'], ['/partage', 'Partage']];
+const ESPACES = [['/', 'Bureau'], ['/contenu', 'Contenu'], ['/medias', 'Médias'], ['/organisation', 'Organisation'], ['/partage', 'Partage']];
 
 function aller(chemin, remplacer = false) {
   if (etat.modifie && !confirm('Des modifications ne sont pas enregistrées. Les abandonner ?')) return;
@@ -104,6 +104,7 @@ async function rendre() {
   else if (p === '/contenu') vue = vueContenu;
   else if (p.startsWith('/contenu/')) vue = () => vueFiche(decodeURIComponent(p.slice(9)));
   else if (p === '/organisation' || p.startsWith('/organisation/')) vue = () => vueOrganisation(p.slice(14));
+  else if (p === '/medias') vue = vueMedias;
   else if (p === '/partage') vue = vuePartage;
   else return aller('/', true);
   try {
@@ -334,66 +335,303 @@ function nouvelleFiche(type = filtreType) {
   titre.focus();
 }
 
-// --- médiathèque -------------------------------------------------------------------------------------------
+// --- Médias : images, vidéos, PDF ----------------------------------------------------------------------------
 
-async function envoyerFichiers(fichiers) {
-  const sortie = [];
-  for (const f of fichiers) {
-    if (!f.type.startsWith('image/')) continue;
-    toast(`Envoi de ${f.name}…`);
-    const r = await fetch('/api/medias', { method: 'POST', credentials: 'same-origin', body: f });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || 'Envoi raté');
-    sortie.push(d);
-  }
-  return sortie;
+const NOMS_TYPES_MEDIA = { image: 'Image', video: 'Vidéo', pdf: 'PDF' };
+const ACCEPTE = 'image/*,video/mp4,video/webm,application/pdf';
+
+function poids(n) {
+  if (n == null) return '';
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} Ko`;
+  if (n < 1024 ** 3) return `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0).replace('.', ',')} Mo`;
+  return `${(n / 1024 ** 3).toFixed(1).replace('.', ',')} Go`;
 }
 
-/** Ouvre la médiathèque ; renvoie l'image choisie (ou null). Sans « choisir », sert à gérer. */
-function mediatheque({ choisir = false } = {}) {
-  return new Promise(async (fin) => {
-    let medias = await api('GET', '/api/medias');
-    const grille = h('div', { class: 'grille-medias' });
-    const fichier = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
-    const fermer = (m = null) => { voile.remove(); fin(m); };
-    const fiche = (m) => {
-      const alt = h('input', { type: 'text', value: m.texte_alt || '', placeholder: 'Texte alternatif (ce que montre l\'image)' });
-      const leg = h('input', { type: 'text', value: m.legende || '', placeholder: 'Légende' });
-      const sauver = essayer(async () => { Object.assign(m, await api('PUT', `/api/medias/${m.id_media}`, { ...m, texte_alt: alt.value || null, legende: leg.value || null })); });
-      alt.addEventListener('change', sauver);
-      leg.addEventListener('change', sauver);
-      return h('figure', { class: 'media' + (m.texte_alt ? '' : ' sans-alt') },
-        h('button', { type: 'button', class: 'vignette', title: choisir ? 'Choisir cette image' : '', onclick: () => choisir && fermer(m) },
-          h('img', { src: m.url, alt: m.texte_alt || '', loading: 'lazy' })),
-        alt, leg,
-        h('figcaption', { class: 'mono pale' }, `${m.largeur} × ${m.hauteur}`, m.reglages ? ` · ${m.reglages}` : ''),
-        h('button', { type: 'button', class: 'lien', onclick: essayer(async () => {
-          if (!confirm('Supprimer cette image ?')) return;
-          await api('DELETE', `/api/medias/${m.id_media}`);
-          medias = medias.filter((x) => x !== m);
-          remplir();
-        }) }, 'Supprimer'));
+/** Envoie un fichier (ou remplace un média) avec suivi de la progression. */
+function envoyerMedia(fichier, { dossier, remplacer, progres } = {}) {
+  return new Promise((ok, ko) => {
+    const q = new URLSearchParams({ nom: fichier.name });
+    if (dossier) q.set('dossier', dossier);
+    const x = new XMLHttpRequest();
+    x.open('POST', remplacer ? `/api/medias/${remplacer}/remplacer?${q}` : `/api/medias?${q}`);
+    x.withCredentials = true;
+    x.upload.onprogress = (e) => e.lengthComputable && progres?.(e.loaded / e.total);
+    x.onload = () => {
+      let d = null;
+      try { d = JSON.parse(x.responseText); } catch { /* réponse vide */ }
+      if (x.status === 401) { porte(); return ko(new Error('Connexion nécessaire.')); }
+      if (x.status >= 400) return ko(new Error(d?.detail || `Erreur ${x.status}`));
+      ok(d);
     };
-    const remplir = () => grille.replaceChildren(...(medias.length ? medias.map(fiche) : [h('p', { class: 'vide' }, 'Aucune image. Glisse des photos ici.')]));
-    const ajouter = essayer(async (liste) => {
-      const nouveaux = await envoyerFichiers([...liste]);
-      medias = [...nouveaux, ...medias.filter((m) => !nouveaux.some((n) => n.id_media === m.id_media))];
-      remplir();
-      toast(nouveaux.length > 1 ? `${nouveaux.length} images ajoutées` : 'Image ajoutée');
+    x.onerror = () => ko(new Error('Envoi interrompu (connexion ?).'));
+    x.send(fichier);
+  });
+}
+
+function vignette(m) {
+  if (m.type === 'image') return h('img', { src: m.url, alt: m.texte_alt || '', loading: 'lazy', decoding: 'async' });
+  if (m.type === 'video') return h('video', { src: m.url + '#t=0.5', muted: true, preload: 'metadata', playsInline: true });
+  return h('div', { class: 'icone-pdf' }, 'PDF');
+}
+
+/**
+ * Le gestionnaire de médias. Sert de page (Médias) et de sélecteur (choisir une image…).
+ * choisir : fonction appelée avec le média choisi ; types : types proposés.
+ */
+function gestionMedias({ choisir = null, types = null } = {}) {
+  const st = { medias: [], filtre: 'tout', dossier: '', recherche: '', tri: 'recent', choix: new Set(), envois: [], dernier: null };
+  const racine = h('div', { class: 'medias' });
+  const fichier = h('input', { type: 'file', accept: types ? types.map((t) => ({ image: 'image/*', video: 'video/mp4,video/webm', pdf: 'application/pdf' }[t])).join(',') : ACCEPTE, multiple: true, hidden: true });
+  const grille = h('div', { class: 'grille-m' });
+  const barreLot = h('div', { class: 'barre-lot' });
+  const barre = h('div', { class: 'outils-m' });
+  const filtresEl = h('div', { class: 'filt' });
+  const dossiersEl = h('div', { class: 'dossiers' });
+
+  const dossiers = () => [...new Set(st.medias.map((m) => m.dossier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const visibles = () => {
+    const q = norm(st.recherche);
+    let l = st.medias.filter((m) => (!types || types.includes(m.type))
+      && (st.filtre === 'tout' || m.type === st.filtre || (st.filtre === 'inutilises' && !m.usages.length) || (st.filtre === 'sans_alt' && m.type === 'image' && !m.texte_alt))
+      && (!st.dossier || (st.dossier === '∅' ? !m.dossier : m.dossier === st.dossier))
+      && (!q || norm([m.nom_original, m.texte_alt, m.legende, m.dossier, m.appareil].join(' ')).includes(q)));
+    if (st.tri === 'nom') l = [...l].sort((a, b) => (a.nom_original || '').localeCompare(b.nom_original || '', 'fr'));
+    if (st.tri === 'poids') l = [...l].sort((a, b) => (b.poids || 0) - (a.poids || 0));
+    return l;
+  };
+
+  const majFiltres = () => {
+    const compte = (f) => st.medias.filter((m) => (!types || types.includes(m.type)) && f(m)).length;
+    const filtres = [['tout', 'Tout', () => true], ['image', 'Images', (m) => m.type === 'image'], ['video', 'Vidéos', (m) => m.type === 'video'],
+      ['pdf', 'PDF', (m) => m.type === 'pdf'], ['inutilises', 'Non utilisés', (m) => !m.usages.length], ['sans_alt', 'Sans texte alt', (m) => m.type === 'image' && !m.texte_alt]]
+      .filter(([k, , f]) => k === 'tout' || compte(f) > 0 || st.filtre === k);
+    filtresEl.replaceChildren(...filtres.map(([k, l, f]) => h('button', { 'aria-pressed': String(st.filtre === k), onclick: () => { st.filtre = k; maj(); } }, l, h('span', { class: 'n' }, compte(f)))));
+    const ds = dossiers();
+    dossiersEl.hidden = !ds.length;
+    dossiersEl.replaceChildren(...[['', 'Tous les dossiers'], ...ds.map((d) => [d, d]), ['∅', 'Sans dossier']].map(([v, l]) =>
+      h('button', { 'aria-pressed': String(st.dossier === v), onclick: () => { st.dossier = v; maj(); } }, v && v !== '∅' ? '▸ ' : '', l)));
+  };
+
+  const majLot = () => {
+    const n = st.choix.size;
+    barreLot.classList.toggle('vue', n > 0);
+    racine.classList.toggle('en-selection', n > 0);
+    if (!n) return barreLot.replaceChildren();
+    barreLot.replaceChildren(h('b', {}, `${n} sélectionné${n > 1 ? 's' : ''}`),
+      h('button', { class: 'btn', onclick: () => rangerLot() }, 'Ranger dans un dossier…'),
+      h('button', { class: 'btn danger', onclick: essayer(supprimerLot) }, 'Supprimer'),
+      h('button', { class: 'lien', onclick: () => { st.choix.clear(); maj(); } }, 'Désélectionner'));
+  };
+
+  const tuile = (m, liste) => {
+    const coche = h('input', { type: 'checkbox', checked: st.choix.has(m.id_media), title: 'Sélectionner',
+      onclick: (e) => { e.stopPropagation(); selectionner(m, liste, e.shiftKey); } });
+    return h('figure', { class: 'tuile-m' + (st.choix.has(m.id_media) ? ' choisie' : ''), tabindex: 0,
+      onclick: (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || (st.choix.size && !choisir)) return selectionner(m, liste, e.shiftKey);
+        if (choisir) return choisir(m);
+        details(m);
+      },
+      onkeydown: (e) => e.key === 'Enter' && e.currentTarget.click() },
+    h('div', { class: 'cadre' }, vignette(m), coche,
+      m.type !== 'image' ? h('span', { class: 'type' }, NOMS_TYPES_MEDIA[m.type]) : null),
+    h('figcaption', {}, h('span', { class: 'nom' }, m.nom_original || m.texte_alt || m.fichier),
+      h('span', { class: 'infos' }, !m.usages.length ? h('i', { class: 'libre', title: 'Utilisé nulle part' }, 'non utilisé') : h('i', { title: m.usages.map((u) => u.titre).join(', ') }, `${m.usages.length} usage${m.usages.length > 1 ? 's' : ''}`),
+        m.type === 'image' && !m.texte_alt ? h('i', { class: 'alerte', title: 'Sans texte alternatif' }, 'alt ?') : null)));
+  };
+
+  const selectionner = (m, liste, plage) => {
+    if (plage && st.dernier != null) {
+      const ids = liste.map((x) => x.id_media);
+      const [a, b] = [ids.indexOf(st.dernier), ids.indexOf(m.id_media)].sort((x, y) => x - y);
+      if (a >= 0) ids.slice(a, b + 1).forEach((i) => st.choix.add(i));
+    } else if (st.choix.has(m.id_media)) st.choix.delete(m.id_media);
+    else st.choix.add(m.id_media);
+    st.dernier = m.id_media;
+    maj();
+  };
+
+  const maj = () => {
+    const l = visibles();
+    majFiltres();
+    majLot();
+    grille.replaceChildren(
+      ...st.envois.map((e) => h('figure', { class: 'tuile-m envoi' }, h('div', { class: 'cadre' }, h('div', { class: 'jauge' }, h('i', { style: `width:${Math.round(e.p * 100)}%` })),
+        h('span', { class: 'pale' }, e.erreur || (e.p < 1 ? `${Math.round(e.p * 100)} %` : 'Conversion…'))), h('figcaption', {}, h('span', { class: 'nom' }, e.nom)))),
+      ...l.map((m) => tuile(m, l)));
+    if (!l.length && !st.envois.length) grille.append(h('div', { class: 'vide-m' }, st.medias.length ? 'Rien ne correspond.' : 'Glisse des photos, vidéos ou PDF ici.'));
+  };
+
+  const ajouter = async (liste) => {
+    const fichiers = [...liste].filter((f) => /^(image\/|video\/(mp4|webm)|application\/pdf)/.test(f.type) || /\.(heic|webm|mp4|pdf)$/i.test(f.name));
+    if (!fichiers.length) return toast('Formats acceptés : images, vidéos MP4/WebM, PDF.', true);
+    const dossier = st.dossier && st.dossier !== '∅' ? st.dossier : '';
+    const envois = fichiers.map((f) => ({ f, nom: f.name, p: 0 }));
+    st.envois.push(...envois);
+    maj();
+    let ok = 0;
+    for (const e of envois) { // un par un : le Pi convertit une image à la fois
+      try {
+        const m = await envoyerMedia(e.f, { dossier, progres: (p) => { e.p = p; maj(); } });
+        st.medias = [m, ...st.medias.filter((x) => x.id_media !== m.id_media)];
+        ok++;
+      } catch (err) {
+        toast(`${e.nom} : ${err.message}`, true);
+      }
+      st.envois.splice(st.envois.indexOf(e), 1);
+      maj();
+    }
+    if (ok) toast(ok > 1 ? `${ok} fichiers ajoutés` : 'Fichier ajouté');
+    stats();
+  };
+
+  const rangerLot = () => {
+    const champD = h('input', { type: 'text', placeholder: 'ex. Photos de Lisbonne', list: 'liste-dossiers' });
+    dialogue('Ranger dans un dossier', h('div', { class: 'colonne', style: 'gap:10px' }, champD,
+      h('datalist', { id: 'liste-dossiers' }, dossiers().map((d) => h('option', { value: d }))),
+      h('p', { class: 'pale', style: 'margin:0' }, 'Laisse vide pour les sortir de leur dossier.')),
+    [(f) => h('button', { class: 'btn plein', onclick: essayer(async () => {
+      const r = await api('POST', '/api/medias/lot', { ids: [...st.choix], action: 'dossier', dossier: champD.value });
+      for (const m of st.medias) if (r.faits.includes(m.id_media)) m.dossier = champD.value.trim() || null;
+      st.choix.clear();
+      f();
+      maj();
+      toast('Rangé');
+    }) }, 'Ranger')]);
+  };
+
+  const supprimerLot = async () => {
+    const n = st.choix.size;
+    if (!confirm(`Supprimer ${n} fichier${n > 1 ? 's' : ''} ? Ceux qui servent encore quelque part seront gardés.`)) return;
+    const r = await api('POST', '/api/medias/lot', { ids: [...st.choix], action: 'supprimer' });
+    st.medias = st.medias.filter((m) => !r.faits.includes(m.id_media));
+    st.choix = new Set(r.refuses.map((x) => x.id));
+    maj();
+    toast(r.refuses.length ? `${r.faits.length} supprimé(s), ${r.refuses.length} gardé(s) car encore utilisé(s)` : `${r.faits.length} supprimé${r.faits.length > 1 ? 's' : ''}`, !!r.refuses.length);
+    stats();
+  };
+
+  /** Le panneau d'un média : aperçu, description, infos, usages, actions. */
+  const details = (m0) => {
+    let m = structuredClone(m0);
+    const remplacant = h('input', { type: 'file', accept: ACCEPTE, hidden: true });
+    const voile = h('div', { class: 'voile', style: 'padding:0', onclick: (e) => e.target === voile && fermer() });
+    const fermer = () => { voile.remove(); removeEventListener('keydown', echap); };
+    const echap = (e) => e.key === 'Escape' && fermer();
+    addEventListener('keydown', echap);
+    const sauver = essayer(async () => {
+      const r = await api('PUT', `/api/medias/${m.id_media}`, m);
+      Object.assign(m0, r);
+      maj();
+      etat_.textContent = 'Enregistré';
+      setTimeout(() => (etat_.textContent = ''), 1500);
     });
-    fichier.onchange = () => ajouter(fichier.files);
-    const boite = h('div', { class: 'dialogue large' },
-      h('div', { class: 'vh', style: 'margin:0' }, h('h2', {}, choisir ? 'Choisir une image' : 'Médiathèque'),
-        h('div', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn plein', onclick: () => fichier.click() }, 'Envoyer des photos'),
-          h('button', { class: 'btn', onclick: () => fermer() }, 'Fermer'), fichier)),
-      h('p', { class: 'pale' }, 'Converties en WebP ; le lieu et les autres métadonnées sont retirés.'),
-      grille);
-    boite.addEventListener('dragover', (e) => { e.preventDefault(); boite.classList.add('depot'); });
-    boite.addEventListener('dragleave', () => boite.classList.remove('depot'));
-    boite.addEventListener('drop', (e) => { e.preventDefault(); boite.classList.remove('depot'); ajouter(e.dataTransfer.files); });
-    const voile = h('div', { class: 'voile', style: 'padding-top:5vh', onclick: (e) => e.target === voile && fermer() }, boite);
-    document.body.append(voile);
+    const etat_ = h('span', { class: 'pale', style: 'font-size:13px' });
+    const champM = (cle, libelle, attrs = {}) => {
+      const el = h(attrs.multi ? 'textarea' : 'input', { type: attrs.multi ? null : 'text', value: m[cle] || '', placeholder: attrs.placeholder || '', rows: 2, list: attrs.list });
+      el.addEventListener('change', () => { m[cle] = el.value.trim() || null; sauver(); });
+      return champ(libelle, el);
+    };
+    const remplir = () => {
+      const tiroir = h('div', { class: 'tiroir large-t' },
+        h('div', { class: 'vh', style: 'margin-bottom:14px' }, h('h2', { style: 'font-size:18px;word-break:break-all' }, m.nom_original || m.fichier),
+          h('button', { class: 'btn', onclick: fermer }, 'Fermer')),
+        h('div', { class: 'apercu-m' }, m.type === 'image' ? h('img', { src: m.url, alt: m.texte_alt || '' })
+          : m.type === 'video' ? h('video', { src: m.url, controls: true, preload: 'metadata', playsInline: true })
+            : h('a', { class: 'icone-pdf grand', href: m.url, target: '_blank', rel: 'noopener' }, 'PDF', h('small', {}, 'Ouvrir ↗'))),
+        h('div', { class: 'colonne', style: 'gap:12px' },
+          champM('nom_original', 'Nom'),
+          m.type === 'image' ? champM('texte_alt', 'Texte alternatif (ce que montre l\'image)', { multi: true, placeholder: 'ex. Coucher de soleil sur le port, bateaux en contre-jour' }) : null,
+          champM('legende', 'Légende', { placeholder: 'Affichée sous l\'image dans les galeries' }),
+          champM('dossier', 'Dossier', { list: 'liste-dossiers-d' }),
+          h('datalist', { id: 'liste-dossiers-d' }, dossiers().map((d) => h('option', { value: d }))),
+          etat_),
+        h('dl', { class: 'infos-m' },
+          [['Type', NOMS_TYPES_MEDIA[m.type]], ['Dimensions', m.largeur ? `${m.largeur} × ${m.hauteur} px` : null], ['Poids', poids(m.poids)],
+            ['Ajouté', m.ajoute_le ? quand(m.ajoute_le) : null], ['Pris le', m.pris_le], ['Appareil', m.appareil], ['Objectif', m.objectif], ['Réglages', m.reglages]]
+            .filter(([, v]) => v).map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
+        h('div', { class: 'colonne', style: 'gap:6px' }, h('span', { class: 'champ-t' }, 'Utilisé dans'),
+          m.usages.length ? h('div', { class: 'choix' }, m.usages.map((u) => u.slug
+            ? h('a', { class: 'puce', href: `/contenu/${u.slug}`, 'data-nav': true, onclick: fermer }, u.titre)
+            : h('a', { class: 'puce', href: '/organisation', 'data-nav': true, onclick: fermer }, u.titre)))
+            : h('p', { class: 'pale', style: 'margin:0' }, 'Nulle part : il ne sera pas mis en ligne.')),
+        h('div', { class: 'actions-m' },
+          choisir ? h('button', { class: 'btn plein', onclick: () => { fermer(); choisir(m0); } }, 'Choisir') : null,
+          h('button', { class: 'btn', onclick: essayer(async () => { await navigator.clipboard.writeText(m.url); toast('Lien copié : colle-le dans un lien de fiche'); }) }, 'Copier le lien'),
+          h('a', { class: 'btn', href: m.url, download: m.nom_original || m.fichier }, 'Télécharger'),
+          h('button', { class: 'btn', onclick: () => remplacant.click(), title: 'Partout où il sert, le nouveau fichier prend sa place' }, 'Remplacer…'),
+          h('button', { class: 'btn danger', onclick: essayer(async () => {
+            if (m.usages.length) throw new Error(`Encore utilisé : ${m.usages.map((u) => u.titre).join(', ')}.`);
+            if (!confirm('Supprimer ce fichier ?')) return;
+            await api('DELETE', `/api/medias/${m.id_media}`);
+            st.medias = st.medias.filter((x) => x.id_media !== m.id_media);
+            fermer();
+            maj();
+            stats();
+            toast('Supprimé');
+          }) }, 'Supprimer')),
+        remplacant);
+      voile.replaceChildren(tiroir);
+    };
+    remplacant.onchange = essayer(async () => {
+      const f = remplacant.files[0];
+      if (!f) return;
+      if (m.usages.length && !confirm(`Remplacer ce fichier dans : ${m.usages.map((u) => u.titre).join(', ')} ?`)) return;
+      toast('Envoi…');
+      const r = await envoyerMedia(f, { remplacer: m.id_media });
+      st.medias = [r, ...st.medias.filter((x) => x.id_media !== m.id_media && x.id_media !== r.id_media)];
+      m = structuredClone(r);
+      m0 = st.medias[0];
+      remplir();
+      maj();
+      toast(r.usages.length ? 'Remplacé partout : publie pour mettre en ligne' : 'Remplacé');
+      rafraichir();
+    });
     remplir();
+    document.body.append(voile);
+  };
+
+  const statsEl = h('span', { class: 'pale mono' });
+  const stats = essayer(async () => {
+    const s = await api('GET', '/api/medias/stats');
+    statsEl.textContent = `${s.nombre} fichier${s.nombre > 1 ? 's' : ''} · ${poids(s.poids)} · ${poids(s.libre)} libres sur le Pi`;
+  });
+
+  const recherche = h('input', { type: 'search', placeholder: 'Rechercher (nom, texte alt, dossier…)', oninput: (e) => { st.recherche = e.target.value; maj(); } });
+  const tri = h('select', { onchange: (e) => { st.tri = e.target.value; maj(); } }, [['recent', 'Plus récents'], ['nom', 'Par nom'], ['poids', 'Plus lourds']].map(([v, l]) => h('option', { value: v }, l)));
+  fichier.onchange = () => { ajouter(fichier.files); fichier.value = ''; };
+  barre.append(h('button', { class: 'btn plein', onclick: () => fichier.click() }, '+ Envoyer'), recherche, tri, fichier);
+  racine.append(barre, filtresEl, dossiersEl, grille, barreLot, choisir ? null : statsEl);
+  let profondeur = 0;
+  racine.addEventListener('dragenter', (e) => { if (e.dataTransfer?.types.includes('Files')) { profondeur++; racine.classList.add('depot'); } });
+  racine.addEventListener('dragleave', () => { if (--profondeur <= 0) { profondeur = 0; racine.classList.remove('depot'); } });
+  racine.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  racine.addEventListener('drop', (e) => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); profondeur = 0; racine.classList.remove('depot'); ajouter(e.dataTransfer.files); });
+  racine.addEventListener('paste', (e) => e.clipboardData?.files.length && ajouter(e.clipboardData.files));
+
+  api('GET', '/api/medias').then((l) => { st.medias = l; maj(); }).catch((e) => toast(e.message, true));
+  if (!choisir) stats();
+  maj();
+  return racine;
+}
+
+async function vueMedias() {
+  return [h('div', { class: 'vh' }, h('h1', {}, 'Médias')), gestionMedias()];
+}
+
+/** Ouvre le sélecteur ; renvoie le média choisi (ou null). */
+function mediatheque({ choisir = false, types = ['image'] } = {}) {
+  if (!choisir) { aller('/medias'); return Promise.resolve(null); }
+  return new Promise((fin) => {
+    const voile = h('div', { class: 'voile', style: 'padding-top:4vh', onclick: (e) => e.target === voile && fermer(null) });
+    const fermer = (m) => { voile.remove(); removeEventListener('keydown', echap); fin(m); };
+    const echap = (e) => e.key === 'Escape' && !document.querySelector('.tiroir') && fermer(null);
+    addEventListener('keydown', echap);
+    voile.append(h('div', { class: 'dialogue large' },
+      h('div', { class: 'vh', style: 'margin:0' }, h('h2', {}, types.length === 1 ? { image: 'Choisir une image', video: 'Choisir une vidéo', pdf: 'Choisir un PDF' }[types[0]] : 'Choisir un fichier'),
+        h('button', { class: 'btn', onclick: () => fermer(null) }, 'Fermer')),
+      gestionMedias({ choisir: (m) => fermer(m), types })));
+    document.body.append(voile);
   });
 }
 
@@ -657,7 +895,15 @@ function corpsBloc(b) {
         texte(b, 'auteur', { placeholder: 'Auteur' }));
     case 'compteur':
       return h('div', { class: 'compteur-ed' }, texte(b, 'valeur', { placeholder: '42', class: 'gros-chiffre' }), texte(b, 'libelle', { placeholder: 'ce que ça compte' }));
-    case 'video': return texte(b, 'url', { placeholder: 'https://www.youtube.com/watch?v=…' });
+    case 'video': {
+      const champV = texte(b, 'url', { placeholder: 'Lien YouTube, ou une vidéo envoyée' });
+      return h('div', { class: 'couleur' }, champV, h('button', { type: 'button', class: 'btn', style: 'flex:none', onclick: essayer(async () => {
+        const m = await mediatheque({ choisir: true, types: ['video'] });
+        if (!m) return;
+        b.url = champV.value = m.url;
+        marquer();
+      }) }, 'Choisir une vidéo…'));
+    }
     default: return h('p', { class: 'pale' }, `Type « ${b.type} » inconnu.`);
   }
 }
@@ -1072,8 +1318,6 @@ async function vuePartage() {
       h('p', { class: 'doux' }, 'Tout le contenu en JSON, brouillons compris. Le fichier se réimporte ici.'),
       h('div', { style: 'display:flex;gap:8px' }, h('a', { class: 'btn', href: '/api/sauvegarde', download: 'portfolio-sauvegarde.json' }, 'Télécharger'),
         h('button', { class: 'btn', onclick: () => fichier.click() }, 'Restaurer…'), fichier)),
-    h('section', { class: 'section st colonne', style: 'gap:10px;--i:1' }, h('h2', {}, 'Images'),
-      h('div', {}, h('button', { class: 'btn', onclick: () => mediatheque() }, 'Ouvrir la médiathèque'))),
     h('section', { class: 'section st colonne', style: 'gap:10px;--i:2' }, h('h2', {}, 'Passkeys'),
       h('ul', { class: 'liste' }, pks.map((p) => h('li', {}, h('b', { style: 'flex:1' }, p.appareil || 'Passkey'), h('span', { class: 'mono pale' }, quand(p.cree_le)),
         h('button', { class: 'lien', onclick: essayer(async () => {
@@ -1110,7 +1354,7 @@ function palette() {
     { titre: 'Publier', type: 'action', faire: () => essayer(publier)() },
     { titre: 'Nouveau projet', type: 'action', faire: () => { aller('/contenu'); setTimeout(() => nouvelleFiche('projet'), 300); } },
     { titre: 'Nouvelle passion', type: 'action', faire: () => { aller('/contenu'); setTimeout(() => nouvelleFiche('passion'), 300); } },
-    { titre: 'Médiathèque', type: 'action', faire: () => mediatheque() },
+    { titre: 'Médias', type: 'action', faire: () => aller('/medias') },
     ...ESPACES.map(([href, l]) => ({ titre: l, type: 'aller', faire: () => aller(href) })),
     ...etat.refs.fiches.map((f) => ({ titre: f.titre, type: TYPES[f.type], faire: () => aller(`/contenu/${f.slug}`) })),
   ];

@@ -263,3 +263,4 @@ a.pil:hover{border-color:var(--texte)}
 .detail b{display:block;font-weight:600}
 .detail b a{text-decoration:none}
 .detail p{margin:4px 0 8px;color:var(--doux)}
+.lecteur{width:100%;border-radius:12px;background:#000;display:block}
