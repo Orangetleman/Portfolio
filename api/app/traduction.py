@@ -10,9 +10,13 @@ aucune traduction. Quand un texte français change, l'ancien anglais du même en
 from __future__ import annotations
 
 import copy
+import json
+import os
 import re
+import urllib.error
+import urllib.request
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import auth, donnees
 from .base import base
@@ -125,11 +129,12 @@ def lister():
     c = base()
     dico = dictionnaire(c)
     par_lieu = {r[0]: r[1] for r in c.execute('SELECT lieu, en FROM traduction WHERE lieu IS NOT NULL ORDER BY modifie_le')}
+    auto = {r[0] for r in c.execute('SELECT source FROM traduction WHERE auto=1')}
     anciennes = dict(c.execute('SELECT source, COUNT(*) FROM traduction_ancienne GROUP BY source').fetchall())
     sortie = []
     for s in _a_traduire(c):
         if s['source'] in dico:
-            s.update(en=dico[s['source']], etat='ok')
+            s.update(en=dico[s['source']], etat='ok', auto=s['source'] in auto)
         elif s['lieu'] in par_lieu:
             s.update(en='', proposition=par_lieu[s['lieu']], etat='a_revoir')
         else:
@@ -156,7 +161,8 @@ async def enregistrer(request: Request):
     c = base()
     avant = c.execute('SELECT en FROM traduction WHERE source=?', (source,)).fetchone()
     avant = avant[0] if avant else ''
-    if avant == en:
+    if avant == en:  # même texte : c'est une relecture (« OK » sur une traduction DeepL)
+        c.execute('UPDATE traduction SET auto=0 WHERE source=?', (source,))
         return {'avant': avant}
     with donnees.transaction(c):
         if avant:  # rien ne se perd : l'ancien anglais part dans l'historique
@@ -165,7 +171,7 @@ async def enregistrer(request: Request):
                       '(SELECT id FROM traduction_ancienne WHERE source=? ORDER BY id DESC LIMIT ?)', (source, source, GARDER_VERSIONS))
         if en:
             c.execute("INSERT INTO traduction(source, en, lieu, modifie_le) VALUES (?,?,?,datetime('now')) "
-                      'ON CONFLICT(source) DO UPDATE SET en=excluded.en, lieu=excluded.lieu, modifie_le=excluded.modifie_le',
+                      'ON CONFLICT(source) DO UPDATE SET en=excluded.en, lieu=excluded.lieu, modifie_le=excluded.modifie_le, auto=0',
                       (source, en, corps.get('lieu')))
         else:
             c.execute('DELETE FROM traduction WHERE source=?', (source,))
@@ -184,3 +190,51 @@ async def enregistrer_lot(request: Request):
                           'ON CONFLICT(source) DO UPDATE SET en=excluded.en, modifie_le=excluded.modifie_le',
                           (x['source'], x['en'].strip(), x.get('lieu')))
     return {'ok': True}
+
+
+# --- Traduction automatique (DeepL) ---------------------------------------------------------
+# La clé vient de DEEPL_CLE (/etc/portfolio-api.env). Les textes traduits sont enregistrés
+# marqués « auto » : l'admin les montre à relire, et ils servent déjà sur /en en attendant.
+
+def _deepl(textes: list[str]) -> list[str]:
+    cle = os.environ.get('DEEPL_CLE', '').strip()
+    if not cle:
+        raise HTTPException(400, 'Pas de clé DeepL : ajoute DEEPL_CLE dans /etc/portfolio-api.env.')
+    hote = 'api-free.deepl.com' if cle.endswith(':fx') else 'api.deepl.com'
+    sortie = []
+    for i in range(0, len(textes), 50):  # 50 textes au plus par requête
+        corps = json.dumps({'text': textes[i:i + 50], 'source_lang': 'FR', 'target_lang': 'EN-GB',
+                            'context': "Portfolio of a French computer science student (BUT informatique)."}).encode()
+        req = urllib.request.Request(f'https://{hote}/v2/translate', data=corps, method='POST', headers={
+            'Authorization': f'DeepL-Auth-Key {cle}', 'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                sortie += [t['text'] for t in json.load(r)['translations']]
+        except urllib.error.HTTPError as e:
+            raise HTTPException(502, {403: 'DeepL refuse la clé.', 456: 'Quota DeepL du mois épuisé.'}.get(
+                e.code, f'DeepL a répondu {e.code}.')) from e
+        except urllib.error.URLError as e:
+            raise HTTPException(502, 'DeepL injoignable.') from e
+    return sortie
+
+
+@routeur.post('/deepl')
+async def traduire_deepl(request: Request):
+    """Traduit les textes demandés (ou, sans liste, tous ceux qui n'ont pas d'anglais)."""
+    corps = await request.json() if await request.body() else {}
+    c = base()
+    a_faire = {s['source']: s['lieu'] for s in _a_traduire(c)}
+    dico = dictionnaire(c)
+    sources = [x for x in (corps.get('sources') or [s for s in a_faire if s not in dico]) if x in a_faire]
+    if not sources:
+        return {}
+    traduits = dict(zip(sources, _deepl(sources)))
+    with donnees.transaction(c):
+        for source, en in traduits.items():
+            if dico.get(source):
+                c.execute('INSERT INTO traduction_ancienne(source, en) VALUES (?,?)', (source, dico[source]))
+            c.execute("INSERT INTO traduction(source, en, lieu, modifie_le, auto) VALUES (?,?,?,datetime('now'),1) "
+                      'ON CONFLICT(source) DO UPDATE SET en=excluded.en, lieu=excluded.lieu, modifie_le=excluded.modifie_le, auto=1',
+                      (source, en, a_faire[source]))
+        donnees.fixer_reglage(c, 'referentiels_modifies', c.execute("SELECT datetime('now')").fetchone()[0])
+    return traduits

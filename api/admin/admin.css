@@ -395,6 +395,8 @@ body.avec-apercu .reglages{position:static}
 .trad textarea{width:100%;resize:vertical;min-height:38px;font:inherit;font-size:14px;line-height:1.5}
 .trad[data-etat=manquant]{border-color:color-mix(in srgb,var(--accent) 35%,var(--ligne))}
 .trad[data-etat=a_revoir]{border-color:#ffd23f80}
+.trad[data-etat=auto]{border-color:color-mix(in srgb,#5fa8ff 45%,var(--ligne))}
+.trad[data-etat=auto] .etat-t{color:#8cc0ff}
 .pied-t{display:flex;justify-content:space-between;align-items:center;font-size:12px;min-height:16px}
 .etat-t{color:#ffd23f}
 .trad.enregistre{animation:enregistre 1s var(--ease)}

@@ -307,6 +307,7 @@ CREATE TABLE traduction (
   source     TEXT PRIMARY KEY,
   en         TEXT NOT NULL,
   lieu       TEXT,                      -- dernier endroit où le texte servait (pour proposer l'ancien anglais)
+  auto       INTEGER NOT NULL DEFAULT 0, -- 1 : traduit par DeepL, pas encore relu
   modifie_le TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE traduction_ancienne (      -- les anglais remplacés, pour revenir en arrière

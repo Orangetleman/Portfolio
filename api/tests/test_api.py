@@ -243,3 +243,22 @@ def test_traduction_jamais_perdue(client):
     for en in ('One', 'Two', ''):
         t.put('/api/traductions', json={'source': s['source'], 'en': en, 'lieu': s['lieu']})
     assert [v['en'] for v in t.get('/api/traductions/versions', params={'source': s['source']}).json()] == ['Two', 'One']
+
+
+def test_deepl(client, monkeypatch):
+    from app import traduction
+    t, c = client
+    t.cookies.set('session', 'jeton-test')
+    t.headers['Origin'] = config.ORIGINE
+    vrai = traduction._deepl
+    monkeypatch.setattr(traduction, '_deepl', lambda textes: [f'EN {x}' for x in textes])
+    traduits = t.post('/api/traductions/deepl', json={}, headers=ORIGINE).json()
+    assert traduits and all(v == f'EN {k}' for k, v in traduits.items())
+    segs = t.get('/api/traductions').json()
+    assert all(s['etat'] == 'ok' and s['auto'] for s in segs)
+    s = segs[0]
+    t.put('/api/traductions', json={'source': s['source'], 'en': s['en'], 'lieu': s['lieu']})  # « OK » : relu
+    assert not next(x for x in t.get('/api/traductions').json() if x['source'] == s['source'])['auto']
+    monkeypatch.delenv('DEEPL_CLE', raising=False)
+    monkeypatch.setattr(traduction, '_deepl', vrai)
+    assert t.post('/api/traductions/deepl', json={'sources': [s['source']]}, headers=ORIGINE).status_code == 400

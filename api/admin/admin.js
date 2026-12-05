@@ -1462,7 +1462,8 @@ function orgaTags(r) {
 // Version anglaise (myprisme.fr/en) : chaque texte publié, à côté de son anglais. Enregistré en sortant du champ.
 async function orgaAnglais() {
   const segments = await api('GET', '/api/traductions');
-  let filtre = segments.some((x) => x.etat !== 'ok') ? 'a_faire' : 'tout';
+  const aFaire = (x) => x.etat !== 'ok' || x.auto;
+  let filtre = segments.some(aFaire) ? 'a_faire' : 'tout';
   const compte = h('span', { class: 'mono' });
   const barre = h('i');
   const majCompte = () => {
@@ -1489,14 +1490,18 @@ async function orgaAnglais() {
     const zone = grandir(h('textarea', { rows: 1, lang: 'en', spellcheck: true, placeholder: 'English…', value: x.en || x.proposition || '' }));
     const etatL = h('span', { class: 'etat-t' });
     let marquerEtat = () => {
-      el.dataset.etat = x.etat;
-      etatL.textContent = x.etat === 'a_revoir' ? 'Le français a changé' : '';
+      el.dataset.etat = x.auto ? 'auto' : x.etat;
+      etatL.textContent = x.auto ? 'DeepL, à relire' : x.etat === 'a_revoir' ? 'Le français a changé' : '';
+      boutonOk.hidden = !x.auto;
+      boutonDeepl.hidden = x.etat === 'ok' && !x.auto;
     };
     const enregistrer = essayer(async (valeur, empiler = true) => {
       const en = valeur.trim();
       const avant = x.etat === 'ok' ? x.en : '';
-      if (en === avant) return;
+      if (en === avant && !x.auto) return;
       await api('PUT', '/api/traductions', { source: x.source, en, lieu: x.lieu });
+      x.auto = false;
+      if (en === avant) return marquerEtat();
       if (avant) x.versions = (x.versions || 0) + 1;
       x.en = en;
       x.etat = en ? 'ok' : 'manquant';
@@ -1522,11 +1527,23 @@ async function orgaAnglais() {
           h('span', {}, v.en), h('small', { class: 'mono pale' }, quand(v.quand))))) : h('li', { class: 'pale' }, 'Aucune version précédente.')));
     }) });
     const majVersions = () => { boutonVersions.textContent = x.versions ? `Versions (${x.versions})` : ''; boutonVersions.hidden = !x.versions; };
+    const boutonOk = h('button', { type: 'button', class: 'lien', title: 'La traduction me va', onclick: () => enregistrer(zone.value) }, 'OK');
+    const boutonDeepl = h('button', { type: 'button', class: 'lien', onclick: essayer(async () => {
+      const r = await api('POST', '/api/traductions/deepl', { sources: [x.source] });
+      if (r[x.source] == null) return;
+      pile.push({ avant: x.etat === 'ok' ? x.en : '', restaurer: enregistrer });
+      Object.assign(x, { en: r[x.source], etat: 'ok', auto: true });
+      zone.value = x.en;
+      zone.dispatchEvent(new Event('input'));
+      marquerEtat();
+      majCompte();
+      toast('Traduit', false, { texte: 'Annuler', faire: annulerDernier });
+    }) }, 'DeepL');
     const el = h('div', { class: 'trad' },
       h('p', { class: 'fr', lang: 'fr' }, x.source),
       h('div', { class: 'en' }, zone,
         h('div', { class: 'pied-t' }, etatL,
-          h('span', { class: 'actions-t' }, boutonVersions,
+          h('span', { class: 'actions-t' }, boutonOk, boutonDeepl, boutonVersions,
             h('button', { type: 'button', class: 'lien', title: 'Le même texte en anglais (nom propre, titre…)', onclick: () => {
               // passe par l'édition du navigateur : Ctrl+Z dans le champ le défait aussi
               zone.focus();
@@ -1542,7 +1559,7 @@ async function orgaAnglais() {
     return el;
   };
   const remplir = () => {
-    const visibles = segments.filter((x) => filtre === 'tout' || x.etat !== 'ok');
+    const visibles = segments.filter((x) => filtre === 'tout' || aFaire(x));
     const groupes = Map.groupBy ? Map.groupBy(visibles, (x) => x.groupe) : visibles.reduce((m, x) => m.set(x.groupe, [...(m.get(x.groupe) || []), x]), new Map());
     liste.replaceChildren(...(visibles.length ? [...groupes].map(([g, xs], i) => h('section', { class: 'st groupe-t', style: `--i:${Math.min(i, 8)}` },
       h('h3', {}, g), xs.map(ligne))) : [h('p', { class: 'doux' }, 'Tout est traduit.')]));
@@ -1554,12 +1571,28 @@ async function orgaAnglais() {
       boutons.querySelectorAll('a').forEach((a) => a.classList.toggle('actif', a === e.currentTarget));
       transition(remplir);
     } }, l)));
+  // tout ce qui n'a pas d'anglais part chez DeepL ; le résultat reste à relire ligne par ligne
+  const toutDeepl = h('button', { class: 'btn plein', hidden: !segments.some((x) => x.etat !== 'ok') }, 'Traduire avec DeepL');
+  toutDeepl.onclick = essayer(async () => {
+    toutDeepl.disabled = true;
+    toutDeepl.textContent = 'Traduction…';
+    try {
+      const r = await api('POST', '/api/traductions/deepl', {});
+      const n = Object.keys(r).length;
+      segments.forEach((x) => { if (r[x.source] != null) Object.assign(x, { en: r[x.source], etat: 'ok', auto: true }); });
+      majCompte();
+      toutDeepl.hidden = !segments.some((x) => x.etat !== 'ok');
+      transition(remplir);
+      toast(n ? `${n} texte${n > 1 ? 's' : ''} traduit${n > 1 ? 's' : ''}, à relire` : 'Rien à traduire');
+      rafraichir();
+    } finally { toutDeepl.disabled = false; toutDeepl.textContent = 'Traduire avec DeepL'; }
+  });
   majCompte();
   remplir();
   return h('div', { class: 'colonne', style: 'gap:18px' },
     h('div', { class: 'tete-trad' },
       h('div', { class: 'progres' }, h('div', { class: 'jauge' }, barre), compte),
-      boutons,
+      boutons, toutDeepl,
       h('a', { class: 'btn', href: 'https://myprisme.fr/en', target: '_blank', rel: 'noopener' }, 'myprisme.fr/en ↗')),
     h('p', { class: 'pale' }, 'Un texte sans anglais reste en français sur la version anglaise. Publier met les deux versions à jour.'),
     liste);

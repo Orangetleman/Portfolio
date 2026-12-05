@@ -42,7 +42,8 @@ def connecter(chemin: Path | str | None = None) -> sqlite3.Connection:
 
 # Colonnes ajoutées après coup : une base existante les reçoit au démarrage.
 MIGRATIONS = {'media': [('nom_original', 'TEXT'), ('poids', 'INTEGER'), ('dossier', 'TEXT'), ('ajoute_le', 'TEXT')],
-              'visite': [('visiteur', 'TEXT'), ('appareil', 'TEXT')]}
+              'visite': [('visiteur', 'TEXT'), ('appareil', 'TEXT')],
+              'traduction': [('auto', 'INTEGER NOT NULL DEFAULT 0')]}
 
 
 def _migrer(c):
