@@ -64,7 +64,10 @@ def _publier(idp: int):
         cible = config.VERSIONS / version
         shutil.copytree(dist, cible)
         (cible / export['cv']['fichier']).write_bytes(cv.pdf(export['cv']))
-        (cible / export_en['cv']['fichier']).write_bytes(cv.pdf(export_en['cv']))
+        pdf_en = cv.pdf(export_en['cv'])
+        # la page /en/cv le cherche sous /en ; la copie à la racine garde une adresse courte
+        for dossier in (cible, cible / 'en'):
+            (dossier / export_en['cv']['fichier']).write_bytes(pdf_en)
         # seuls les médias utilisés par le contenu publié sortent ; liens durs : pas de copie en double
         (cible / 'medias').mkdir(exist_ok=True)
         texte = contenu.read_text(encoding='utf-8')
