@@ -10,7 +10,19 @@ import io
 from collections import Counter
 from xml.sax.saxutils import escape
 
-MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+MOIS = {'fr': ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+        'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']}
+# libellés du PDF ; la page /cv du site a les siens (site/src/lib/i18n.ts)
+MOTS = {
+    'fr': {'depuis': 'depuis', 'profil': 'Profil', 'formation': 'Formation', 'experience': 'Expérience professionnelle',
+           'projets': 'Projets', 'competences': 'Compétences', 'langages': 'Langages', 'outils': 'Outils et technologies',
+           'savoir_etre': 'Savoir-être', 'langues': 'Langues', 'interets': "Centres d'intérêt", 'role': 'Rôle',
+           'technos': 'Technologies', 'cv': 'CV'},
+    'en': {'depuis': 'since', 'profil': 'Profile', 'formation': 'Education', 'experience': 'Work experience',
+           'projets': 'Projects', 'competences': 'Skills', 'langages': 'Programming languages', 'outils': 'Tools and technologies',
+           'savoir_etre': 'Soft skills', 'langues': 'Languages', 'interets': 'Interests', 'role': 'Role',
+           'technos': 'Technologies', 'cv': 'Resume'},
+}
 DEFAUT = {
     'poste': '',
     'telephone': '',
@@ -22,26 +34,26 @@ DEFAUT = {
 SITE = 'https://myprisme.fr'
 
 
-def _date(iso):
+def _date(iso, langue='fr'):
     if not iso:
         return ''
     a, _, m = str(iso).partition('-')
-    return f'{MOIS[int(m) - 1]} {a}' if m else a
+    return f'{MOIS[langue][int(m) - 1]} {a}' if m else a
 
 
-def periode(debut, fin, en_cours='aujourd\'hui'):
+def periode(debut, fin, langue='fr'):
     if debut and fin and debut == fin:
-        return _date(debut)
+        return _date(debut, langue)
     if not fin:
-        return f'depuis {_date(debut)}' if debut else ''
-    return f'{_date(debut)} – {_date(fin)}' if debut else _date(fin)
+        return f"{MOTS[langue]['depuis']} {_date(debut, langue)}" if debut else ''
+    return f'{_date(debut, langue)} – {_date(fin, langue)}' if debut else _date(fin, langue)
 
 
 def _rempli(t):
     return isinstance(t, str) and t.strip() and not t.strip().startswith(('A_ECRIRE', 'A_FOURNIR'))
 
 
-def construire(d: dict, reglages: dict | None = None) -> dict:
+def construire(d: dict, reglages: dict | None = None, langue: str = 'fr') -> dict:
     """Le CV à partir de l'export du contenu (format contenu.json)."""
     r = {**DEFAUT, **(reglages or {})}
     moi = d['moi']
@@ -55,7 +67,7 @@ def construire(d: dict, reglages: dict | None = None) -> dict:
     def experience(e):
         nom, ville = lieu(e)
         return {'titre': e.get('intitule') or e.get('titre'), 'ou': nom, 'ville': ville,
-                'periode': periode(e.get('debut'), e.get('fin')), 'texte': e.get('accroche') if _rempli(e.get('accroche')) else ''}
+                'periode': periode(e.get('debut'), e.get('fin'), langue), 'texte': e.get('accroche') if _rempli(e.get('accroche')) else ''}
 
     exps = sorted(d.get('experiences', []), key=lambda e: e.get('debut') or '', reverse=True)
     formations = [experience(e) for e in exps if e.get('type') in ('formation', 'certification')]
@@ -72,9 +84,9 @@ def construire(d: dict, reglages: dict | None = None) -> dict:
         technos = [tags[t]['libelle'] for t in p.get('tags', []) if t in tags and tags[t]['categorie'] in ('langage', 'techno')]
         site = next((l['url'] for l in p.get('liens', []) if l.get('type') in ('site', 'demo')), None)
         role = next((x.get('role') for x in p.get('participants', []) if x.get('personne') == 'moi' and _rempli(x.get('role'))), '')
-        projets.append({'titre': p['titre'], 'periode': periode(p.get('debut'), p.get('fin')),
+        projets.append({'titre': p['titre'], 'periode': periode(p.get('debut'), p.get('fin'), langue),
                         'texte': p.get('accroche') if _rempli(p.get('accroche')) else '', 'role': role,
-                        'technos': technos, 'url': site or f"{SITE}/projets/{p['slug']}"})
+                        'technos': technos, 'url': site or f"{SITE}{'/en' if langue == 'en' else ''}/projets/{p['slug']}"})
 
     compte = Counter(t for p in d.get('projets', []) for t in p.get('tags', []) if t in tags)
     def par_cat(cat):
@@ -89,6 +101,7 @@ def construire(d: dict, reglages: dict | None = None) -> dict:
     web = [x for x in (SITE.removeprefix('https://'), liens.get('github', '').removeprefix('https://'),
                        liens.get('linkedin', '').removeprefix('https://').removeprefix('www.').rstrip('/')) if x]
     return {
+        'langue': langue,
         'nom': f"{moi.get('prenom', '')} {moi.get('nom', '')}".strip(),
         'titre': moi.get('titre') if _rempli(moi.get('titre')) else '',
         'poste': r.get('poste') or (moi.get('disponibilite') if _rempli(moi.get('disponibilite')) else ''),
@@ -101,8 +114,8 @@ def construire(d: dict, reglages: dict | None = None) -> dict:
     }
 
 
-def nom_fichier(cv: dict) -> str:
-    return 'CV-' + '-'.join(cv['nom'].split()) + '.pdf'
+def nom_fichier(cv: dict, langue: str = 'fr') -> str:
+    return 'CV-' + '-'.join(cv['nom'].split()) + ('-EN' if langue == 'en' else '') + '.pdf'
 
 
 def pdf(cv: dict) -> bytes:
@@ -120,10 +133,11 @@ def pdf(cv: dict) -> bytes:
     tete_s, date_s = S('tete', f='Helvetica-Bold', t=10.2, l=13.5), S('date', t=9.2, l=13.5, c=doux, alignment=TA_RIGHT)
     txt_s, petit_s = S('txt', t=9.4, l=12.4), S('petit', t=8.6, l=11.6, c=doux)
     e = lambda t: escape(str(t or ''))  # noqa: E731
+    m = MOTS[cv.get('langue', 'fr')]
 
     tampon = io.BytesIO()
     doc = SimpleDocTemplate(tampon, pagesize=A4, leftMargin=17 * mm, rightMargin=17 * mm, topMargin=13 * mm, bottomMargin=12 * mm,
-                            title=f"CV {cv['nom']}", author=cv['nom'], subject=cv['poste'] or cv['titre'],
+                            title=f"{m['cv']} {cv['nom']}", lang='en-GB' if cv.get('langue') == 'en' else 'fr-FR', author=cv['nom'], subject=cv['poste'] or cv['titre'],
                             keywords=', '.join(cv['langages'] + cv['outils']), creator='myprisme.fr')
     largeur = doc.width
     h = []
@@ -147,7 +161,7 @@ def pdf(cv: dict) -> bytes:
     h.append(Paragraph(' · '.join(e(x) for x in cv['contact']), txt_s))
     h.append(Paragraph(' · '.join(e(x) for x in cv['web']), petit_s))
     if cv['profil']:
-        section('Profil')
+        section(m['profil'])
         h.append(Paragraph(e(cv['profil']), txt_s))
 
     def entrees(titre, liste, avec_lieu=True):
@@ -164,33 +178,33 @@ def pdf(cv: dict) -> bytes:
             bloc.append(Spacer(1, 3))
             h.append(KeepTogether(bloc))
 
-    entrees('Formation', cv['formations'])
-    entrees('Expérience professionnelle', cv['experiences'])
+    entrees(m['formation'], cv['formations'])
+    entrees(m['experience'], cv['experiences'])
     if cv['projets']:
-        section('Projets')
+        section(m['projets'])
         for p in cv['projets']:
             bloc = [ligne(e(p['titre']), p['periode'])]
             if p['texte']:
                 bloc.append(Paragraph(e(p['texte']), txt_s))
             details = []
             if p['role']:
-                details.append(f"Rôle : {e(p['role'])}")
+                details.append(f"{m['role']}{' :' if m is MOTS['fr'] else ':'} {e(p['role'])}")
             if p['technos']:
-                details.append(f"Technologies : {e(', '.join(p['technos']))}")
+                details.append(f"{m['technos']}{' :' if m is MOTS['fr'] else ':'} {e(', '.join(p['technos']))}")
             details.append(e(p['url'].removeprefix('https://')))
             bloc.append(Paragraph(' · '.join(details), petit_s))
             bloc.append(Spacer(1, 3))
             h.append(KeepTogether(bloc))
     if cv['langages'] or cv['outils'] or cv['qualites']:
-        section('Compétences')
-        for libelle, liste in (('Langages', cv['langages']), ('Outils et technologies', cv['outils']), ('Savoir-être', cv['qualites'])):
+        section(m['competences'])
+        for libelle, liste in ((m['langages'], cv['langages']), (m['outils'], cv['outils']), (m['savoir_etre'], cv['qualites'])):
             if liste:
-                h.append(Paragraph(f"<b>{libelle} :</b> {e(', '.join(liste))}", txt_s))
+                h.append(Paragraph(f"<b>{libelle}{' :' if m is MOTS['fr'] else ':'}</b> {e(', '.join(liste))}", txt_s))
     if cv['langues']:
-        section('Langues')
-        h.append(Paragraph(' · '.join(f"<b>{e(x['langue'])}</b> : {e(x.get('niveau', ''))}" for x in cv['langues']), txt_s))
+        section(m['langues'])
+        h.append(Paragraph(' · '.join(f"<b>{e(x['langue'])}</b>{' :' if m is MOTS['fr'] else ':'} {e(x.get('niveau', ''))}" for x in cv['langues']), txt_s))
     if cv['interets']:
-        section("Centres d'intérêt")
+        section(m['interets'])
         h.append(Paragraph(e(', '.join(cv['interets'])), txt_s))
     doc.build(h)
     return tampon.getvalue()

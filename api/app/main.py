@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import apercu, auth, config, cv, donnees, github, medias, publier, selections, stats
+from . import apercu, auth, config, cv, donnees, github, medias, publier, selections, stats, traduction
 from .base import base
 
 ADMIN = Path(__file__).resolve().parents[1] / 'admin'
@@ -28,6 +28,7 @@ app.include_router(medias.routeur)
 app.include_router(stats.routeur)
 app.include_router(selections.routeur)
 app.include_router(github.routeur)
+app.include_router(traduction.routeur)
 
 
 @app.middleware('http')
@@ -309,7 +310,7 @@ def bureau():
     rappels = [dict(slug=r[0], titre=r[1]) for r in c.execute(
         "SELECT f.slug, f.titre FROM fiche f JOIN projet p USING(id_fiche) WHERE p.statut='en_cours' "
         "AND f.modifie_le < datetime('now', '-60 days')")]
-    return {'a_publier': a_publier, 'a_completer': _a_completer(c), 'rappels': rappels,
+    return {'a_publier': a_publier, 'a_completer': _a_completer(c), 'rappels': rappels, 'a_traduire': traduction.reste(c),
             'derniere_publication': derniere or None, 'publication': etat_publication()}
 
 

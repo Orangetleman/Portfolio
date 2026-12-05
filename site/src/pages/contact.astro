@@ -1,4 +1,5 @@
 ---
+import { t } from '../lib/i18n';
 import Base from '../layouts/Base.astro';
 import { moi, lien, cv, u } from '../lib/contenu';
 
@@ -7,14 +8,14 @@ const [utilisateur, domaine] = email.split('@');
 const github = lien(moi, 'github');
 const linkedin = lien(moi, 'linkedin');
 ---
-<Base titre="Contact" onglet="contact">
+<Base titre={t('Contact')} onglet="contact">
   <div class="page">
-    <div class="vh"><h1>Contact</h1><span class="mono">{moi.disponibilite}</span></div>
+    <div class="vh"><h1>{t('Contact')}</h1><span class="mono">{moi.disponibilite}</span></div>
     <ul class="ct">
-      <li class="st" style="--i:1"><a class="courriel" href={u('/contact')} data-u={utilisateur.split('').reverse().join('')} data-d={domaine.split('').reverse().join('')}>E-mail<span>…</span></a></li>
+      <li class="st" style="--i:1"><a class="courriel" href={u('/contact')} data-u={utilisateur.split('').reverse().join('')} data-d={domaine.split('').reverse().join('')}>{t('E-mail')}<span>…</span></a></li>
       {github && <li class="st" style="--i:2"><a href={github} rel="me">GitHub<span>{github.replace('https://', '')}</span></a></li>}
       {linkedin && <li class="st" style="--i:3"><a href={linkedin} rel="me">LinkedIn<span>linkedin.com</span></a></li>}
-      {cv && <li class="st" style="--i:4"><a href={u('/cv')}>CV<span>page web et PDF</span></a></li>}
+      {cv && <li class="st" style="--i:4"><a href={u('/cv')}>{t('CV')}<span>{t('page web et PDF')}</span></a></li>}
     </ul>
   </div>
 </Base>

@@ -1,6 +1,7 @@
 ---
+import { t } from '../lib/i18n';
 interface Props { p: any }
 const { p } = Astro.props;
 const cours = p.statut === 'en_cours';
 ---
-<span class:list={['statut', { cours }]}>{cours ? 'En cours' : 'Terminé'}</span>
+<span class:list={['statut', { cours }]}>{t(cours ? 'En cours' : 'Terminé')}</span>

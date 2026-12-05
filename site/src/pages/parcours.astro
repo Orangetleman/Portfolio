@@ -1,4 +1,5 @@
 ---
+import { AUJ, t } from '../lib/i18n';
 import Base from '../layouts/Base.astro';
 import { experiences, organisations, groupes, projets, date, u } from '../lib/contenu';
 
@@ -11,7 +12,7 @@ const orgDuGroupe = (slug: string): string | undefined => {
 const an = (iso?: string | null) => (iso ?? '').slice(0, 4);
 const quand = (debut: string, fin: string | null) => {
   if (debut === fin) return date(debut);
-  if (!fin) return `${an(debut)} → auj.`;
+  if (!fin) return `${an(debut)} → ${AUJ}`;
   return an(debut) === an(fin) ? an(debut) : `${an(debut)} – ${an(fin)}`;
 };
 
@@ -33,9 +34,9 @@ for (const p of projets.filter((x) => (x.tags ?? []).includes('trophee-nsi'))) {
 }
 lignes.sort((a, b) => b.tri.localeCompare(a.tri));
 ---
-<Base titre="Parcours" onglet="parcours">
+<Base titre={t('Parcours')} onglet="parcours">
   <div class="page">
-    <div class="vh"><h1>Parcours</h1></div>
+    <div class="vh"><h1>{t('Parcours')}</h1></div>
     <ol class="tl">
       {lignes.map((l, i) => (
         <li class:list={['st', { k: l.actuel }]} style={`--i:${i}`}>

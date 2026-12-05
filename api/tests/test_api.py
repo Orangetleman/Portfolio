@@ -208,3 +208,28 @@ def test_selections(client):
     donnees.importer(c, complet)
     assert [x['jeton'] for x in t.get('/api/selections').json()] == [s['jeton']]
     assert t.post('/api/selections', json={'titre': ' '}).status_code == 422
+
+
+def test_version_anglaise(client):
+    from app import traduction
+    t, c = client
+    t.cookies.set('session', 'jeton-test')
+    t.headers['Origin'] = config.ORIGINE
+    segments = t.get('/api/traductions').json()
+    assert segments and all(s['etat'] == 'manquant' for s in segments)
+    sources = {s['source'] for s in segments}
+    assert 'piou' not in sources and not any(s.startswith(('https://', '/medias/')) for s in sources)  # ni slugs ni adresses
+    piou = next(s for s in segments if s['lieu'] == 'projets/piou/titre')
+    t.put('/api/traductions', json={'source': piou['source'], 'en': 'Tweet', 'lieu': piou['lieu']})
+    en = traduction.export_anglais(c)
+    p = next(x for x in en['projets'] if x['slug'] == 'piou')
+    assert p['titre'] == 'Tweet' and en['cv']['fichier'].endswith('-EN.pdf') and en['langue'] == 'en'
+    # le français change : l'ancien anglais du même endroit est proposé
+    donnees_piou = t.get('/api/fiches/piou').json()
+    t.put('/api/fiches/piou', json={'donnees': {**donnees_piou['donnees'], 'titre': 'Piou piou'}, 'version': donnees_piou['version']})
+    revoir = next(s for s in t.get('/api/traductions').json() if s['lieu'] == 'projets/piou/titre')
+    assert revoir['etat'] == 'a_revoir' and revoir['proposition'] == 'Tweet'
+    # la sauvegarde complète garde les traductions
+    complet = donnees.exporter(c, publiques_seulement=False)
+    donnees.importer(c, complet)
+    assert traduction.dictionnaire(c)[piou['source']] == 'Tweet'

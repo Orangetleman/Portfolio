@@ -1,4 +1,5 @@
 import brut from '@contenu';
+import { AUJOURDHUI, EN_ANGLAIS, MOIS, t } from './i18n';
 
 /** Préfixe des adresses : « / » en ligne, « /apercu » pour l'aperçu de l'admin. */
 export const B = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -10,14 +11,13 @@ const d: any = brut;
 export const rempli = (t: unknown): t is string =>
   typeof t === 'string' && t.trim() !== '' && !/^A_(ECRIRE|FOURNIR)/.test(t.trim());
 
-const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 export function date(iso?: string | null): string {
   if (!iso) return '';
   const [a, m] = iso.split('-');
   return m ? `${MOIS[Number(m) - 1]} ${a}` : a;
 }
 export function periode(debut?: string | null, fin?: string | null): string {
-  if (!fin) return `${date(debut)} → aujourd'hui`;
+  if (!fin) return `${date(debut)} → ${AUJOURDHUI}`;
   if (debut === fin) return date(debut);
   return `${date(debut)} → ${date(fin)}`;
 }
@@ -70,8 +70,9 @@ export function cadre(p: any): string {
   const nsi = (p.tags ?? []).includes('trophee-nsi') ? 'Trophées NSI · ' : '';
   if (g.length) return nsi + g.map((x: any) => x.titre).join(' · ');
   const ne = p.relations?.find((r: any) => r.type === 'ne_de');
-  if (ne) return `Perso · né de « ${passions.find((x) => x.slug === ne.cible)?.titre ?? ne.cible} »`;
-  return 'Perso';
+  const nom = passions.find((x) => x.slug === ne?.cible)?.titre ?? ne?.cible;
+  if (ne) return `${t('Perso')} · ${t('né de')} ${EN_ANGLAIS ? `“${nom}”` : `« ${nom} »`}`;
+  return t('Perso');
 }
 
 /** Familles du filtre de la page Projets. */
@@ -85,7 +86,7 @@ export function familles(p: any): string[] {
   return f;
 }
 export const FILTRES = [
-  ['tout', 'Tout'], ['but', 'BUT'], ['lycee', 'Lycée'], ['perso', 'Perso'], ['jeu', 'Jeux'],
+  ['tout', t('Tout')], ['but', t('BUT')], ['lycee', t('Lycée')], ['perso', t('Perso')], ['jeu', t('Jeux')],
 ] as const;
 
 export const enCours = (p: any) => p.statut === 'en_cours';

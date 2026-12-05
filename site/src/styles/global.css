@@ -304,3 +304,8 @@ a.pil:hover{border-color:var(--texte)}
 .selection .suite{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:44px}
 .lien-s{display:inline-flex;padding:10px 16px;border-radius:10px;border:1px solid var(--ligne);color:inherit;text-decoration:none;transition:border-color .2s,transform .2s var(--ease)}
 .lien-s:hover{border-color:var(--accent);transform:translateY(-1px)}
+
+/* Bouton de langue (FR / EN) à côté du thème */
+.langue{flex:none;display:grid;place-items:center;height:36px;padding:0 10px;border:1px solid var(--ligne2);border-radius:10px;color:var(--doux);font:600 12px/1 var(--mono,ui-monospace),monospace;letter-spacing:.06em;text-decoration:none;transition:color .2s,border-color .2s}
+.langue:hover{color:var(--texte);border-color:var(--accent)}
+.reglages-top{display:flex;gap:8px;align-items:center}

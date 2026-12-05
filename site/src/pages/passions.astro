@@ -1,4 +1,5 @@
 ---
+import { t } from '../lib/i18n';
 import Base from '../layouts/Base.astro';
 import Apercu from '../components/Apercu.astro';
 import Bloc from '../components/Bloc.astro';
@@ -7,9 +8,9 @@ import { passions, projets, rempli, blocUtile, u } from '../lib/contenu';
 const nes = (slug: string) => projets.filter((p) => p.relations?.some((r: any) => r.type === 'ne_de' && r.cible === slug));
 const blocs = (x: any) => (x.blocs ?? []).filter(blocUtile);
 ---
-<Base titre="Passions" onglet="passions">
+<Base titre={t('Passions')} onglet="passions">
   <div class="page">
-    <div class="vh"><h1>Passions</h1></div>
+    <div class="vh"><h1>{t('Passions')}</h1></div>
     <div class="pas">
       {passions.map((x, i) => (
         <section class="st" style={`--i:${i}`}>

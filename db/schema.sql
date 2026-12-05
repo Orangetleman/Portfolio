@@ -302,6 +302,14 @@ CREATE TABLE visite (
   appareil     TEXT
 );
 
+-- Version anglaise : un texte français → son anglais (voir api/app/traduction.py)
+CREATE TABLE traduction (
+  source     TEXT PRIMARY KEY,
+  en         TEXT NOT NULL,
+  lieu       TEXT,                      -- dernier endroit où le texte servait (pour proposer l'ancien anglais)
+  modifie_le TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE passkey (
   id_passkey    INTEGER PRIMARY KEY,
   credential_id TEXT NOT NULL UNIQUE,

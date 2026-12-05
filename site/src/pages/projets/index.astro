@@ -1,4 +1,5 @@
 ---
+import { pluriel, t } from '../../lib/i18n';
 import Base from '../../layouts/Base.astro';
 import Projet from '../../components/Projet.astro';
 import { projets, FILTRES } from '../../lib/contenu';
@@ -6,26 +7,26 @@ import { projets, FILTRES } from '../../lib/contenu';
 const vitrine = projets.filter((p) => p.mise_en_avant === 'vitrine');
 const liste = projets.filter((p) => p.mise_en_avant === 'liste');
 const archives = projets.filter((p) => p.mise_en_avant === 'archive');
-const n = (k: number) => `${k} projet${k > 1 ? 's' : ''}`;
+const n = (k: number) => pluriel(k, 'projet');
 ---
-<Base titre="Projets" onglet="projets">
+<Base titre={t('Projets')} onglet="projets">
   <div class="page">
     <div class="vh">
-      <h1>Projets</h1>
+      <h1>{t('Projets')}</h1>
       <span class="mono" id="compte">{n(projets.length)}</span>
     </div>
-    <div class="filt" role="group" aria-label="Filtrer">
+    <div class="filt" role="group" aria-label={t('Filtrer')}>
       {FILTRES.map(([id, libelle]) => <button type="button" data-filtre={id} aria-pressed={id === 'tout' ? 'true' : 'false'}>{libelle}</button>)}
     </div>
     <div class="liste-projets">
       {vitrine.map((p, i) => <Projet p={p} forme="rang" i={i} />)}
       {liste.map((p, i) => <Projet p={p} forme="mini" i={i + vitrine.length} />)}
       <details class="arch">
-        <summary>Archives <span class="mono" id="compte-arch">{archives.length}</span></summary>
+        <summary>{t('Archives')} <span class="mono" id="compte-arch">{archives.length}</span></summary>
         {archives.map((p) => <Projet p={p} forme="mini" />)}
       </details>
     </div>
-    <p class="vide-filtre" hidden>Aucun projet.</p>
+    <p class="vide-filtre" hidden>{t('Aucun projet.')}</p>
   </div>
 </Base>
 
@@ -51,7 +52,8 @@ const n = (k: number) => `${k} projet${k > 1 ? 's' : ''}`;
       arch.hidden = dansArch === 0;
       document.getElementById('compte-arch')!.textContent = String(dansArch);
       if (f !== 'tout' && dansArch) arch.open = true;
-      compte.textContent = `${k} projet${k > 1 ? 's' : ''}`;
+      const en = document.documentElement.lang === 'en';
+      compte.textContent = `${k} ${en ? 'project' : 'projet'}${k > 1 ? 's' : ''}`;
       vide.hidden = k > 0;
     };
 

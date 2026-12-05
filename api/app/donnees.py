@@ -46,6 +46,9 @@ MIGRATIONS = {'media': [('nom_original', 'TEXT'), ('poids', 'INTEGER'), ('dossie
 
 
 def _migrer(c):
+    # tables ajoutées après coup
+    c.execute("CREATE TABLE IF NOT EXISTS traduction (source TEXT PRIMARY KEY, en TEXT NOT NULL, lieu TEXT, "
+              "modifie_le TEXT NOT NULL DEFAULT (datetime('now')))")
     for table, colonnes in MIGRATIONS.items():
         existantes = {r[1] for r in c.execute(f'PRAGMA table_info({table})')}
         for nom, type_ in colonnes:
@@ -381,6 +384,10 @@ def importer(c, d: dict):
         for p in d.get('projets', []):
             ecrire_relations(c, _id_fiche(c, p['slug']), p.get('relations'))
         fixer_reglage(c, 'onglets', d.get('onglets', ['accueil', 'projets', 'parcours', 'passions', 'contact']))
+        if 'traductions' in d:
+            c.execute('DELETE FROM traduction')
+            c.executemany('INSERT OR REPLACE INTO traduction(source, en, lieu) VALUES (?,?,?)',
+                          [(t['source'], t['en'], t.get('lieu')) for t in d['traductions']])
         for sel in d.get('selections', []) if 'cv_reglages' in d else []:  # sauvegarde complète seulement
             ids = c.execute('INSERT INTO selection(jeton, titre, message, expire_le, active) VALUES (?,?,?,?,?)',
                             (sel['jeton'], sel['titre'], sel.get('message') or None, sel.get('expire_le'), int(sel.get('active', True)))).lastrowid
@@ -541,6 +548,7 @@ def exporter(c, publiques_seulement: bool = True) -> dict:
     else:  # sauvegarde complète : les réglages du CV et les sélections voyagent avec
         d['cv_reglages'] = reglage(c, 'cv', {})
         d['selections'] = selections.lire(c)
+        d['traductions'] = [dict(r) for r in c.execute('SELECT source, en, lieu FROM traduction ORDER BY source')]
     return d
 
 

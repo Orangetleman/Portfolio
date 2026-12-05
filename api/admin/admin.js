@@ -237,6 +237,8 @@ async function vueBureau() {
         : h('li', { class: 'vide' }, 'Rien de nouveau depuis la dernière publication.'))),
     h('section', { class: 'section st', style: '--i:2' }, h('h2', {}, 'À compléter', h('span', { class: 'mono' }, b.a_completer.length)),
       h('ul', { class: 'liste' }, b.a_completer.map((x) => h('li', {}, lienFiche(x, h('span', { class: 'meta' }, h('span', { class: 'puce brouillon' }, x.champ))))))),
+    b.a_traduire ? h('a', { class: 'ligne rappel-trad st', href: '/organisation/anglais', 'data-nav': true, style: '--i:2' },
+      h('b', {}, 'Version anglaise'), h('span', { class: 'meta' }, h('span', { class: 'puce attente' }, `${b.a_traduire} texte${b.a_traduire > 1 ? 's' : ''} à traduire`))) : null,
     b.rappels.length ? h('section', { class: 'section st', style: '--i:3' }, h('h2', {}, 'Sans nouvelles depuis 60 jours'),
       h('ul', { class: 'liste' }, b.rappels.map((x) => h('li', {}, lienFiche(x))))) : null,
     depotsGitHub(),
@@ -1236,7 +1238,7 @@ let raccourciEnregistrer = null;
 
 // --- Organisation : profil, personnes, organisations, tags ---------------------------------------------
 
-const SOUS_ORGA = [['/organisation', 'Profil'], ['/organisation/personnes', 'Personnes'], ['/organisation/organisations', 'Organisations'], ['/organisation/tags', 'Tags'], ['/organisation/cv', 'CV']];
+const SOUS_ORGA = [['/organisation', 'Profil'], ['/organisation/personnes', 'Personnes'], ['/organisation/organisations', 'Organisations'], ['/organisation/tags', 'Tags'], ['/organisation/cv', 'CV'], ['/organisation/anglais', 'Anglais']];
 const NOMS_CATEGORIES = { langage: 'Langages', techno: 'Outils et technos', theme: 'Thèmes', evenement: 'Événements' };
 const TYPES_LIEN_PERSONNE = [['site', 'Site'], ['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['email', 'E-mail'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['autre', 'Autre']];
 const EXEMPLES_BIO = [
@@ -1264,7 +1266,7 @@ async function vueOrganisation(sous) {
   const r = structuredClone(etat.refs);
   const onglets = h('nav', { class: 'sous-onglets' }, SOUS_ORGA.map(([href, nom]) =>
     h('a', { href, 'data-nav': true, 'aria-current': location.pathname === href ? 'page' : null }, nom)));
-  const vues = { '': orgaProfil, personnes: orgaPersonnes, organisations: orgaOrganisations, tags: orgaTags, cv: orgaCV };
+  const vues = { '': orgaProfil, personnes: orgaPersonnes, organisations: orgaOrganisations, tags: orgaTags, cv: orgaCV, anglais: orgaAnglais };
   return [h('div', { class: 'vh' }, h('h1', {}, 'Organisation')), onglets, h('div', { class: 'st' }, await (vues[sous] || orgaProfil)(r))];
 }
 
@@ -1419,6 +1421,71 @@ function orgaTags(r) {
 }
 
 /** CV : ce qui n'est pas déjà ailleurs (le reste vient du profil, des expériences et des projets). */
+// Version anglaise (myprisme.fr/en) : chaque texte publié, à côté de son anglais. Enregistré en sortant du champ.
+async function orgaAnglais() {
+  const segments = await api('GET', '/api/traductions');
+  let filtre = segments.some((x) => x.etat !== 'ok') ? 'a_faire' : 'tout';
+  const compte = h('span', { class: 'mono' });
+  const barre = h('i');
+  const majCompte = () => {
+    const faits = segments.filter((x) => x.etat === 'ok').length;
+    compte.textContent = `${faits} / ${segments.length}`;
+    barre.style.width = `${(100 * faits) / Math.max(1, segments.length)}%`;
+  };
+  const liste = h('div', { class: 'traductions' });
+  const ligne = (x) => {
+    const zone = grandir(h('textarea', { rows: 1, lang: 'en', spellcheck: true, placeholder: 'English…', value: x.en || x.proposition || '' }));
+    const etatL = h('span', { class: 'etat-t' });
+    const marquerEtat = () => {
+      el.dataset.etat = x.etat;
+      etatL.textContent = x.etat === 'a_revoir' ? 'Le français a changé' : '';
+    };
+    const enregistrer = essayer(async (valeur) => {
+      const en = valeur.trim();
+      if (en === (x.etat === 'ok' ? x.en : '')) return;
+      await api('PUT', '/api/traductions', { source: x.source, en, lieu: x.lieu });
+      x.en = en;
+      x.etat = en ? 'ok' : 'manquant';
+      marquerEtat();
+      majCompte();
+      el.classList.remove('enregistre');
+      void el.offsetWidth;
+      el.classList.add('enregistre');
+      rafraichir();
+    });
+    zone.addEventListener('change', () => enregistrer(zone.value));
+    const el = h('div', { class: 'trad' },
+      h('p', { class: 'fr', lang: 'fr' }, x.source),
+      h('div', { class: 'en' }, zone,
+        h('div', { class: 'pied-t' }, etatL,
+          h('button', { type: 'button', class: 'lien', title: 'Le même texte en anglais (nom propre, titre…)', onclick: () => { zone.value = x.source; zone.dispatchEvent(new Event('input')); enregistrer(x.source); } }, 'Identique'))));
+    marquerEtat();
+    return el;
+  };
+  const remplir = () => {
+    const visibles = segments.filter((x) => filtre === 'tout' || x.etat !== 'ok');
+    const groupes = Map.groupBy ? Map.groupBy(visibles, (x) => x.groupe) : visibles.reduce((m, x) => m.set(x.groupe, [...(m.get(x.groupe) || []), x]), new Map());
+    liste.replaceChildren(...(visibles.length ? [...groupes].map(([g, xs], i) => h('section', { class: 'st groupe-t', style: `--i:${Math.min(i, 8)}` },
+      h('h3', {}, g), xs.map(ligne))) : [h('p', { class: 'doux' }, 'Tout est traduit.')]));
+  };
+  const boutons = h('div', { class: 'sous-onglets', style: 'margin:0' }, [['a_faire', 'À traduire'], ['tout', 'Tout']].map(([f, l]) =>
+    h('a', { href: '#', class: f === filtre ? 'actif' : null, onclick: (e) => {
+      e.preventDefault();
+      filtre = f;
+      boutons.querySelectorAll('a').forEach((a) => a.classList.toggle('actif', a === e.currentTarget));
+      transition(remplir);
+    } }, l)));
+  majCompte();
+  remplir();
+  return h('div', { class: 'colonne', style: 'gap:18px' },
+    h('div', { class: 'tete-trad' },
+      h('div', { class: 'progres' }, h('div', { class: 'jauge' }, barre), compte),
+      boutons,
+      h('a', { class: 'btn', href: 'https://myprisme.fr/en', target: '_blank', rel: 'noopener' }, 'myprisme.fr/en ↗')),
+    h('p', { class: 'pale' }, 'Un texte sans anglais reste en français sur la version anglaise. Publier met les deux versions à jour.'),
+    liste);
+}
+
 async function orgaCV(r) {
   const { reglages: c, cv } = await api('GET', '/api/cv');
   const projets = r.fiches.filter((f) => f.type === 'projet');

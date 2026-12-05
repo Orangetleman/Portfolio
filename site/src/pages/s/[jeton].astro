@@ -1,6 +1,7 @@
 ---
 // Sélection partagée (Partage dans l'admin) : quelques projets pour une personne précise.
 // Hors menus et hors moteurs de recherche ; retirée du site dès son expiration.
+import { pluriel, t } from '../../lib/i18n';
 import Base from '../../layouts/Base.astro';
 import Projet from '../../components/Projet.astro';
 import { moi, projet, selections, u } from '../../lib/contenu';
@@ -15,16 +16,16 @@ const choisis = s.fiches.map(projet).filter(Boolean);
   <div class="page selection">
     <div class="vh">
       <h1>{s.titre}</h1>
-      <span class="mono">{choisis.length} projet{choisis.length > 1 ? 's' : ''}</span>
+      <span class="mono">{pluriel(choisis.length, 'projet')}</span>
     </div>
     {s.message && <p class="mot">{s.message}</p>}
     <div class="liste-projets">
       {choisis.map((p: any, i: number) => <Projet p={p} forme="rang" i={i} />)}
     </div>
     <div class="suite">
-      <a class="btn-cv" href={u("/cv")}>CV</a>
-      <a class="lien-s" href={u('/contact')}>Contacter {moi.prenom}</a>
-      <a class="lien-s" href={u('/projets')}>Tous les projets</a>
+      <a class="btn-cv" href={u("/cv")}>{t('CV')}</a>
+      <a class="lien-s" href={u('/contact')}>{t('Contacter')} {moi.prenom}</a>
+      <a class="lien-s" href={u('/projets')}>{t('Tous les projets')}</a>
     </div>
   </div>
 </Base>

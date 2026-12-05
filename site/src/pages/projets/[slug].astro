@@ -1,4 +1,5 @@
 ---
+import { t } from '../../lib/i18n';
 import Base from '../../layouts/Base.astro';
 import Apercu from '../../components/Apercu.astro';
 import Etiquettes from '../../components/Etiquettes.astro';
@@ -16,14 +17,14 @@ const avec = equipe(p);
 const chiffres = (p.resultats ?? []).filter((r: any) => rempli(r.valeur));
 const blocs = (p.blocs ?? []).filter(blocUtile);
 const { langages, outils } = etiquettes(p);
-const LIBELLE_LIEN: Record<string, string> = { site: 'Site', demo: 'Démo', github: 'GitHub', video: 'Vidéo' };
+const LIBELLE_LIEN: Record<string, string> = { site: t('Site'), demo: t('Démo'), github: 'GitHub', video: t('Vidéo') };
 const liens = (p.liens ?? []).map((l: any) => ({ ...l, texte: l.libelle ?? LIBELLE_LIEN[l.type] ?? l.type }));
 const c = `--c:light-dark(color-mix(in srgb,${p.couleur} 62%,#000),${p.couleur})`;
 let i = 0;
 ---
 <Base titre={p.titre} description={p.accroche} onglet="projets">
   <article class="page pj" style={c}>
-    <a class="retour" href={u('/projets')}>← Projets</a>
+    <a class="retour" href={u('/projets')}>{t('← Projets')}</a>
     <h1 transition:name={`titre-${p.slug}`}>{p.titre}{rempli(p.sous_titre) && <small>{p.sous_titre}</small>}</h1>
     <p class="acc st" style="--i:1">{p.accroche}</p>
 
@@ -46,7 +47,7 @@ let i = 0;
         ))}
         {p.journal?.length > 0 && (
           <section class="st" style={`--i:${++i}`}>
-            <h2>Journal</h2>
+            <h2>{t('Journal')}</h2>
             <ul class="jour">
               {p.journal.map((j: any) => <li><span class="mono">{date(j.date)}</span>{j.texte}</li>)}
             </ul>
@@ -56,21 +57,21 @@ let i = 0;
 
       <aside class="fiche st" style="--i:2">
         <dl>
-          <div class="l"><dt>Période</dt><dd>{periode(p.debut, p.fin)}<br /><Statut p={p} /></dd></div>
-          <div class="l"><dt>Cadre</dt><dd>{cadre(p)}</dd></div>
-          {rempli(p.plateforme) && <div class="l"><dt>Plateforme</dt><dd>{p.plateforme}</dd></div>}
-          {rempli(role) && <div class="l"><dt>Mon rôle</dt><dd>{role}</dd></div>}
+          <div class="l"><dt>{t('Période')}</dt><dd>{periode(p.debut, p.fin)}<br /><Statut p={p} /></dd></div>
+          <div class="l"><dt>{t('Cadre')}</dt><dd>{cadre(p)}</dd></div>
+          {rempli(p.plateforme) && <div class="l"><dt>{t('Plateforme')}</dt><dd>{p.plateforme}</dd></div>}
+          {rempli(role) && <div class="l"><dt>{t('Mon rôle')}</dt><dd>{role}</dd></div>}
           {avec.length > 0 && (
-            <div class="l"><dt>Avec</dt><dd>
+            <div class="l"><dt>{t('Avec')}</dt><dd>
               <ul class="eq">
                 {avec.map((x: any) => <li><b>{personne(x.personne).nom}</b>{rempli(x.role) && <span>{x.role}</span>}</li>)}
               </ul>
             </dd></div>
           )}
-          {langages.length > 0 && <div class="l"><dt>Langages</dt><dd><Etiquettes p={p} seulement="langages" /></dd></div>}
-          {outils.length > 0 && <div class="l"><dt>Outils</dt><dd><Etiquettes p={p} seulement="outils" /></dd></div>}
+          {langages.length > 0 && <div class="l"><dt>{t('Langages')}</dt><dd><Etiquettes p={p} seulement="langages" /></dd></div>}
+          {outils.length > 0 && <div class="l"><dt>{t('Outils')}</dt><dd><Etiquettes p={p} seulement="outils" /></dd></div>}
           {liens.length > 0 && (
-            <div class="l"><dt>Liens</dt><dd class="liens">
+            <div class="l"><dt>{t('Liens')}</dt><dd class="liens">
               {liens.map((l: any) => <a href={l.url} target="_blank" rel="noopener">{l.texte}</a>)}
             </dd></div>
           )}
@@ -102,7 +103,8 @@ let i = 0;
       f.style.viewTransitionName = ap.style.viewTransitionName || getComputedStyle(ap).viewTransitionName;
       const outils = document.createElement('div');
       outils.className = 'outils';
-      outils.innerHTML = `<a href="${site}" target="_blank" rel="noopener">Ouvrir dans un onglet ↗</a><button type="button">Fermer</button>`;
+      const en = document.documentElement.lang === 'en';
+      outils.innerHTML = `<a href="${site}" target="_blank" rel="noopener">${en ? 'Open in a new tab' : 'Ouvrir dans un onglet'} ↗</a><button type="button">${en ? 'Close' : 'Fermer'}</button>`;
       outils.querySelector('button')!.addEventListener('click', fermer);
       ap.hidden = true;
       vivant.append(f, outils);

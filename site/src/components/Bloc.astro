@@ -1,5 +1,6 @@
 ---
 // Le contenu d'une section, selon son type. Le titre est posé par la page.
+import { t } from '../lib/i18n';
 import Galerie from './Galerie.astro';
 import { rempli } from '../lib/contenu';
 interface Props { b: any }
@@ -21,7 +22,7 @@ function youtube(url: string): string | null {
 {b.type === 'en_ce_moment' && (
   <div class="moment">
     {image(b.contenu) && <img src={b.contenu.image} alt="" loading="lazy" />}
-    <div><span class="mono">En ce moment</span>{rempli(b.contenu.titre) && <b>{b.contenu.titre}</b>}{rempli(b.contenu.texte) && <p>{b.contenu.texte}</p>}</div>
+    <div><span class="mono">{t('En ce moment')}</span>{rempli(b.contenu.titre) && <b>{b.contenu.titre}</b>}{rempli(b.contenu.texte) && <p>{b.contenu.texte}</p>}</div>
   </div>
 )}
 {b.type === 'citation' && <blockquote class="cit"><p>{b.contenu}</p>{rempli(b.auteur) && <cite>{b.auteur}</cite>}</blockquote>}
@@ -30,9 +31,9 @@ function youtube(url: string): string | null {
   ? <video class="lecteur" src={b.url} controls preload="metadata" playsinline></video>
   : youtube(b.url)
     ? <div class="yt" data-id={youtube(b.url)}>
-        <button type="button"><span class="jouer" aria-hidden="true"></span>Lire la vidéo<small>YouTube, chargé seulement au clic</small></button>
+        <button type="button"><span class="jouer" aria-hidden="true"></span>{t('Lire la vidéo')}<small>{t('YouTube, chargé seulement au clic')}</small></button>
       </div>
-    : <a class="video" href={b.url} target="_blank" rel="noopener">Voir la vidéo ↗</a>)}
+    : <a class="video" href={b.url} target="_blank" rel="noopener">{t('Voir la vidéo ↗')}</a>)}
 {b.type === 'collection' && b.affichage === 'details' && (
   <ul class="detail">
     {elements.map((e: any) => (
@@ -53,7 +54,7 @@ function youtube(url: string): string | null {
       <div class="fav">
         <div class="jaq">{image(favori) ? <img src={favori.image} alt={favori.titre} loading="lazy" /> : <span>{favori.titre[0]}</span>}</div>
         <div>
-          <span class="mono">Favori</span>
+          <span class="mono">{t('Favori')}</span>
           <b>{rempli(favori.url) ? <a href={favori.url} target="_blank" rel="noopener">{favori.titre}</a> : favori.titre}</b>
           {rempli(favori.texte) && <p>{favori.texte}</p>}
           {favori.tags?.length > 0 && <div class="tags">{favori.tags.map((t: string) => <span class="tag">{t}</span>)}</div>}

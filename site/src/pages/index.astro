@@ -1,4 +1,5 @@
 ---
+import { t } from '../lib/i18n';
 import Base from '../layouts/Base.astro';
 import Projet from '../components/Projet.astro';
 import { moi, projets, enCours, rempli, date, lien, u } from '../lib/contenu';
@@ -41,14 +42,14 @@ const github = lien(moi, 'github');
           <a class="pil dispo" href={u('/contact')}>{moi.disponibilite}</a>
           <span class="pil">{moi.ville}</span>
           {github && <a class="pil" href={github}>GitHub</a>}
-          <a class="pil" href={u('/cv')}>CV</a>
+          <a class="pil" href={u('/cv')}>{t('CV')}</a>
         </div>
       </div>
     </section>
 
     {actuels.length > 0 && (
       <section>
-        <p class="lbl">En ce moment</p>
+        <p class="lbl">{t('En ce moment')}</p>
         <div class="cartes">
           {actuels.map((p, i) => <Projet p={p} forme="carte" i={i + 1} />)}
         </div>
@@ -57,7 +58,7 @@ const github = lien(moi, 'github');
 
     {activite.length > 0 && (
       <section style="margin-top:56px">
-        <p class="lbl">Activité</p>
+        <p class="lbl">{t('Activité')}</p>
         <ul class="fil">
           {activite.map((a, i) => (
             <li class="st" style={`--i:${i + 4}`}>

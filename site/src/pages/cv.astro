@@ -1,5 +1,6 @@
 ---
 // Le CV en page web : même contenu que le PDF (construit par l'API, voir api/app/cv.py).
+import { deuxPoints, t } from '../lib/i18n';
 import Base from '../layouts/Base.astro';
 import { cv as cvBrut, u } from '../lib/contenu';
 
@@ -9,9 +10,9 @@ const courriel = cv.contact.find((x: string) => x.includes('@'));
 const autres = cv.contact.filter((x: string) => x !== courriel);
 const [utilisateur, dom] = (courriel ?? '@').split('@');
 const r = (s: string) => s.split('').reverse().join('');
-const sections = [['Formation', cv.formations], ['Expérience professionnelle', cv.experiences]] as const;
+const sections = [[t('Formation'), cv.formations], [t('Expérience professionnelle'), cv.experiences]] as const;
 ---
-<Base titre="CV" description={`CV de ${cv.nom}${cv.titre ? ', ' + cv.titre : ''}`}>
+<Base titre={t('CV')} description={`${t('CV de')} ${cv.nom}${cv.titre ? ', ' + cv.titre : ''}`}>
   <article class="page cv">
     <header class="cv-tete st">
       <div>
@@ -19,15 +20,15 @@ const sections = [['Formation', cv.formations], ['Expérience professionnelle', 
         {cv.titre && <p class="cv-titre">{cv.titre}</p>}
         {cv.poste && <p class="cv-poste">{cv.poste}</p>}
         <p class="cv-contact">
-          {courriel && <a class="courriel" href={u('/contact')} data-u={r(utilisateur)} data-d={r(dom)}>E-mail</a>}
+          {courriel && <a class="courriel" href={u('/contact')} data-u={r(utilisateur)} data-d={r(dom)}>{t('E-mail')}</a>}
           {autres.map((x: string) => <span>{x}</span>)}
           {cv.web.map((x: string) => <a href={`https://${x}`}>{x}</a>)}
         </p>
       </div>
-      <a class="btn-cv" href={u(`/${cv.fichier}`)} download>Télécharger le PDF</a>
+      <a class="btn-cv" href={u(`/${cv.fichier}`)} download>{t('Télécharger le PDF')}</a>
     </header>
 
-    {cv.profil && <section class="st" style="--i:1"><h2>Profil</h2><p>{cv.profil}</p></section>}
+    {cv.profil && <section class="st" style="--i:1"><h2>{t('Profil')}</h2><p>{cv.profil}</p></section>}
 
     {sections.map(([titre, liste], i) => liste.length > 0 && (
       <section class="st" style={`--i:${i + 2}`}>
@@ -44,28 +45,28 @@ const sections = [['Formation', cv.formations], ['Expérience professionnelle', 
 
     {cv.projets.length > 0 && (
       <section class="st" style="--i:4">
-        <h2>Projets</h2>
+        <h2>{t('Projets')}</h2>
         {cv.projets.map((p: any) => (
           <div class="cv-e">
             <div class="cv-l"><h3><a href={p.url}>{p.titre}</a></h3><span class="mono">{p.periode}</span></div>
             {p.texte && <p>{p.texte}</p>}
-            <p class="doux">{[p.role && `Rôle : ${p.role}`, p.technos.length && `Technologies : ${p.technos.join(', ')}`].filter(Boolean).join(' · ')}</p>
+            <p class="doux">{[p.role && `${t('Rôle')}${deuxPoints} ${p.role}`, p.technos.length && `${t('Technologies')}${deuxPoints} ${p.technos.join(', ')}`].filter(Boolean).join(' · ')}</p>
           </div>
         ))}
       </section>
     )}
 
     <section class="st" style="--i:5">
-      <h2>Compétences</h2>
-      {cv.langages.length > 0 && <p><b>Langages :</b> {cv.langages.join(', ')}</p>}
-      {cv.outils.length > 0 && <p><b>Outils et technologies :</b> {cv.outils.join(', ')}</p>}
-      {cv.qualites.length > 0 && <p><b>Savoir-être :</b> {cv.qualites.join(', ')}</p>}
+      <h2>{t('Compétences')}</h2>
+      {cv.langages.length > 0 && <p><b>{t('Langages')}{deuxPoints}</b> {cv.langages.join(', ')}</p>}
+      {cv.outils.length > 0 && <p><b>{t('Outils et technologies')}{deuxPoints}</b> {cv.outils.join(', ')}</p>}
+      {cv.qualites.length > 0 && <p><b>{t('Savoir-être')}{deuxPoints}</b> {cv.qualites.join(', ')}</p>}
     </section>
     {cv.langues.length > 0 && (
-      <section class="st" style="--i:6"><h2>Langues</h2><p>{cv.langues.map((x: any) => `${x.langue} : ${x.niveau}`).join(' · ')}</p></section>
+      <section class="st" style="--i:6"><h2>{t('Langues')}</h2><p>{cv.langues.map((x: any) => `${x.langue}${deuxPoints} ${x.niveau}`).join(' · ')}</p></section>
     )}
     {cv.interets.length > 0 && (
-      <section class="st" style="--i:7"><h2>Centres d'intérêt</h2><p>{cv.interets.join(', ')}</p></section>
+      <section class="st" style="--i:7"><h2>{t("Centres d'intérêt")}</h2><p>{cv.interets.join(', ')}</p></section>
     )}
   </article>
 </Base>

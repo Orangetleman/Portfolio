@@ -2,7 +2,8 @@
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { cssApercus } from '../lib/apercus';
-import { moi, ORDRE_ONGLETS, u } from '../lib/contenu';
+import { B, moi, ORDRE_ONGLETS, u } from '../lib/contenu';
+import { EN_ANGLAIS, LANGUE, t } from '../lib/i18n';
 
 interface Props { titre?: string; description?: string; onglet?: string; prive?: boolean }
 const { titre, description = moi.titre, onglet, prive = false } = Astro.props;
@@ -10,8 +11,12 @@ const nom = `${moi.prenom} ${moi.nom}`;
 const titrePage = titre ? `${titre} · ${nom}` : nom;
 
 const LIBELLES: Record<string, string> = {
-  accueil: 'Accueil', projets: 'Projets', parcours: 'Parcours', passions: 'Passions', contact: 'Contact',
+  accueil: t('Accueil'), projets: t('Projets'), parcours: t('Parcours'), passions: t('Passions'), contact: t('Contact'),
 };
+// la même page dans l'autre langue (en ligne seulement : pas dans l'aperçu de l'admin)
+const chemin = Astro.url.pathname.slice(B.length) || '/';
+const versFr = chemin, versEn = `/en${chemin === '/' ? '' : chemin}`;
+const autreLangue = B === '' || B === '/en' ? (EN_ANGLAIS ? versFr : versEn) : null;
 const onglets = ORDRE_ONGLETS.map((id) => ({ id, href: u(id === 'accueil' ? '/' : `/${id}`), libelle: LIBELLES[id] ?? id }));
 
 // Glissement latéral entre onglets, sens donné par leur ordre (voir le script plus bas).
@@ -23,7 +28,7 @@ const glisse = {
 };
 ---
 <!doctype html>
-<html lang="fr">
+<html lang={LANGUE}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,6 +39,8 @@ const glisse = {
   <meta property="og:type" content="website" />
   <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
   {prive ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
+  {!prive && autreLangue && <link rel="alternate" hreflang="fr" href={new URL(versFr, Astro.site)} />}
+  {!prive && autreLangue && <link rel="alternate" hreflang="en" href={new URL(versEn, Astro.site)} />}
   <link rel="icon" href={u('/favicon.svg')} type="image/svg+xml" />
   <link rel="preload" href={u('/fonts/bricolage-grotesque-500-700.woff2')} as="font" type="font/woff2" crossorigin />
   <link rel="preload" href={u('/fonts/inter-latin-400-normal.woff2')} as="font" type="font/woff2" crossorigin />
@@ -44,7 +51,7 @@ const glisse = {
 <body>
   <header class="top" transition:name="entete" transition:animate="none">
     <a class="marque" href={u('/')}><i></i>{nom}</a>
-    <nav class="onglets" aria-label="Sections">
+    <nav class="onglets" aria-label={t('Sections')}>
       {onglets.map((o) => (
         <a class="onglet" href={o.href} aria-current={o.id === onglet ? 'page' : undefined}>
           {o.libelle}
@@ -52,9 +59,12 @@ const glisse = {
         </a>
       ))}
     </nav>
-    <button class="theme" type="button" aria-label="Changer de thème" title="Changer de thème">
+    <div class="reglages-top">
+    {autreLangue && <a class="langue" href={autreLangue} hreflang={EN_ANGLAIS ? 'fr' : 'en'} lang={EN_ANGLAIS ? 'fr' : 'en'} title={EN_ANGLAIS ? 'Version française' : 'English version'} data-astro-reload>{EN_ANGLAIS ? 'FR' : 'EN'}</a>}
+    <button class="theme" type="button" aria-label={t('Changer de thème')} title={t('Changer de thème')}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18V3Z"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
     </button>
+    </div>
   </header>
 
   <main id="contenu" transition:name="contenu" transition:animate={glisse}>
@@ -66,7 +76,7 @@ const glisse = {
     <span>myprisme.fr</span>
   </footer>
 
-  <nav class="bas" aria-label="Sections" transition:name="bas" transition:animate="none">
+  <nav class="bas" aria-label={t('Sections')} transition:name="bas" transition:animate="none">
     {onglets.map((o) => (
       <a href={o.href} aria-current={o.id === onglet ? 'page' : undefined}>
         {o.id === onglet && <span class="ind" transition:name="ind-bas"></span>}
