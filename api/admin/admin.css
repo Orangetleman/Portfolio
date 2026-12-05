@@ -409,3 +409,11 @@ body.avec-apercu .reglages{position:static}
 .versions button:hover{background:var(--ligne)}
 .versions li.pale{padding:6px 8px;font-size:13px}
 @media(max-width:700px){.versions{grid-column:1}}
+
+/* Ranger un projet dans un groupe en le glissant */
+.feuille.deplacable{cursor:grab;gap:8px;align-items:center}
+.feuille.deplacable .poignee{color:var(--pale);font-size:12px;letter-spacing:-2px}
+.feuille.glisse{opacity:.4}
+body.range-groupe .arbre summary{transition:background .15s,outline-color .15s;outline:1px dashed transparent;border-radius:8px}
+body.range-groupe .arbre summary:not(:has(.puce[title])){outline-color:var(--ligne2)}
+.arbre summary.survol{background:color-mix(in srgb,var(--accent) 14%,transparent);outline:1px solid var(--accent)!important}

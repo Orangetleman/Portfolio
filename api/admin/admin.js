@@ -329,7 +329,13 @@ let filtreType = 'projet';
 
 function triable(ul, fin) {
   let tenu = null;
-  ul.addEventListener('dragstart', (e) => { tenu = e.target.closest('li'); tenu?.classList.add('glisse'); e.dataTransfer.effectAllowed = 'move'; });
+  ul.addEventListener('dragstart', (e) => {
+    const li = e.target.closest('li');
+    if (!li || li.parentNode !== ul) return;  // un glisser à l'intérieur d'un élément (arbre des groupes) ne réordonne pas la liste
+    tenu = li;
+    tenu.classList.add('glisse');
+    e.dataTransfer.effectAllowed = 'move';
+  });
   ul.addEventListener('dragover', (e) => {
     e.preventDefault();
     const sur = e.target.closest('li');
@@ -337,28 +343,59 @@ function triable(ul, fin) {
     const r = sur.getBoundingClientRect();
     ul.insertBefore(tenu, e.clientY > r.top + r.height / 2 ? sur.nextSibling : sur);
   });
-  ul.addEventListener('dragend', () => { tenu?.classList.remove('glisse'); tenu = null; fin([...ul.children]); });
+  ul.addEventListener('dragend', () => { if (!tenu) return; tenu.classList.remove('glisse'); tenu = null; fin([...ul.children]); });
 }
 
 const NOMS_GROUPES = { etablissement: 'établissement', formation: 'formation', equipe: 'équipe', evenement: 'événement', collection: 'collection' };
 
 /** Les groupes en arbre : sous-groupes, puis les fiches qu'ils contiennent. */
-async function arbreGroupes() {
+async function arbreGroupes(horsOuvert = false) {
   const { groupes, hors_groupe } = await api('GET', '/api/arborescence');
+  // Glisser un projet sans groupe sur un groupe l'y range (sauf les groupes à règles, qui se remplissent seuls).
+  let porte = null;
+  const nommes = new Set();  // un nom de transition par projet, même s'il est dans plusieurs groupes
+  const nommer = (slug) => (nommes.has(slug) ? null : (nommes.add(slug), `view-transition-name:f-${slug}`));
+  const deposer = essayer(async (slug, g, boite) => {
+    const { donnees: d, version } = await api('GET', `/api/fiches/${slug}`);
+    await api('PUT', `/api/fiches/${slug}`, { donnees: { ...d, groupes: [...new Set([...(d.groupes || []), g.slug])] }, version });
+    toast(`Rangé dans ${g.titre}`, false, { texte: 'Annuler', faire: essayer(async () => {
+      const r = await api('GET', `/api/fiches/${slug}`);
+      await api('PUT', `/api/fiches/${slug}`, { donnees: { ...r.donnees, groupes: (r.donnees.groupes || []).filter((x) => x !== g.slug) }, version: r.version });
+      const neuf = await arbreGroupes(true);
+      transition(() => document.querySelector('.arbre-boite')?.replaceWith(neuf));
+      rafraichir();
+    }) });
+    const neuf = await arbreGroupes(boite.querySelector('.hors')?.open);
+    transition(() => boite.replaceWith(neuf));
+    rafraichir();
+  });
+  const cible = (g) => g.regles ? {} : {
+    ondragover: (e) => { if (!porte) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('survol'); },
+    ondragleave: (e) => e.currentTarget.classList.remove('survol'),
+    ondrop: (e) => {
+      e.preventDefault();
+      e.currentTarget.classList.remove('survol');
+      if (porte) deposer(porte, g, e.currentTarget.closest('.arbre-boite'));
+    },
+  };
   const noeud = (g) => h('li', { class: 'noeud' },
     h('details', { open: true },
-      h('summary', {}, h('a', { href: `/contenu/${g.slug}`, 'data-nav': true }, h('b', {}, g.titre)),
+      h('summary', cible(g), h('a', { href: `/contenu/${g.slug}`, 'data-nav': true }, h('b', {}, g.titre)),
         h('span', { class: 'puce' }, NOMS_GROUPES[g.type] || g.type),
         g.regles ? h('span', { class: 'puce', title: 'Les fiches s\'y rangent toutes seules selon ses règles' }, 'auto') : null,
         g.visibilite !== 'publique' ? h('span', { class: `puce ${g.visibilite}` }, g.visibilite.replace('_', ' ')) : null),
       h('ul', {},
         groupes.filter((x) => x.parent === g.slug).map(noeud),
-        g.fiches.map((f) => h('li', { class: 'feuille' }, h('a', { href: `/contenu/${f.slug}`, 'data-nav': true }, f.titre),
+        g.fiches.map((f) => h('li', { class: 'feuille', style: nommer(f.slug) }, h('a', { href: `/contenu/${f.slug}`, 'data-nav': true }, f.titre),
           h('span', { class: 'pale' }, TYPES[f.type].toLowerCase(), f.auto ? ' · par règle' : ''))))));
   return h('li', { class: 'arbre-boite' },
     h('ul', { class: 'arbre' }, groupes.filter((g) => !g.parent).map(noeud)),
-    hors_groupe.length ? h('details', { class: 'hors' }, h('summary', { class: 'pale' }, `${hors_groupe.length} projet${hors_groupe.length > 1 ? 's' : ''} dans aucun groupe`),
-      h('ul', {}, hors_groupe.map((f) => h('li', { class: 'feuille' }, h('a', { href: `/contenu/${f.slug}`, 'data-nav': true }, f.titre))))) : null);
+    hors_groupe.length ? h('details', { class: 'hors', open: horsOuvert }, h('summary', { class: 'pale' }, `${hors_groupe.length} projet${hors_groupe.length > 1 ? 's' : ''} dans aucun groupe`),
+      h('ul', {}, hors_groupe.map((f) => h('li', {
+        class: 'feuille deplacable', draggable: true, title: "Glisser sur un groupe pour l'y ranger", style: nommer(f.slug),
+        ondragstart: (e) => { porte = f.slug; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', f.slug); e.currentTarget.classList.add('glisse'); document.body.classList.add('range-groupe'); },
+        ondragend: (e) => { porte = null; e.currentTarget.classList.remove('glisse'); document.body.classList.remove('range-groupe'); },
+      }, h('span', { class: 'poignee' }, '⋮⋮'), h('a', { href: `/contenu/${f.slug}`, 'data-nav': true, draggable: false }, f.titre))))) : null);
 }
 
 async function vueContenu() {
