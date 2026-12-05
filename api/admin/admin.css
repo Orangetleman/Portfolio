@@ -236,3 +236,46 @@ pre.journal{max-height:300px;overflow:auto;background:var(--surface2);border-rad
 a.puce{text-decoration:none}
 @media(max-width:860px){.grille-2,.compteur-ed{grid-template-columns:1fr}.favori-ed{grid-template-columns:90px 1fr}.favori-ed .jaquette{width:90px}.profil-tete{grid-template-columns:1fr;justify-items:start}.outils-bloc{opacity:1;transform:none}}
 .page label.champ textarea,.page label.champ input[type=text]{background:var(--surface2);border-color:var(--ligne2);margin-left:0;width:100%}
+
+/* consigne « à écrire » affichée dans le champ vide */
+.a-ecrire::placeholder{color:#d9b43a;opacity:1}
+.page .a-ecrire{border:1px dashed #ffd23f80!important;background:color-mix(in srgb,#ffd23f 5%,transparent)!important}
+
+/* liste en détail */
+.filt.petit{margin:0}.filt.petit button{padding:3px 11px;font-size:13px}
+.details-ed{display:grid;gap:10px}
+.detail-ed{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:12px;border:1px solid var(--ligne);border-radius:12px;background:var(--surface)}
+.detail-ed .choix-image.grande{width:72px;height:96px}
+.detail-ed .lien{font-size:13px}
+
+/* arbre des groupes */
+.arbre-boite{display:block!important;border:0!important;padding:4px 0!important}
+.arbre,.arbre ul{list-style:none;margin:0;padding:0}
+.arbre ul{margin-left:11px;padding-left:18px;border-left:1px solid var(--ligne2)}
+.noeud summary{display:flex;gap:8px;align-items:center;padding:8px 0;cursor:pointer;list-style:none}
+.noeud summary::-webkit-details-marker{display:none}
+.noeud summary::before{content:"▸";color:var(--pale);width:12px;transition:transform .2s var(--ease)}
+.noeud details[open]>summary::before{transform:rotate(90deg)}
+.noeud summary a{text-decoration:none}.noeud summary a:hover b{color:var(--accent)}
+.feuille{display:flex;gap:10px;align-items:baseline;padding:5px 0;position:relative}
+.feuille::before{content:"";position:absolute;left:-18px;top:15px;width:12px;border-top:1px solid var(--ligne2)}
+.feuille a{text-decoration:none}.feuille a:hover{color:var(--accent)}
+.feuille .pale{font-size:13px}
+.hors{margin-top:18px}.hors summary{cursor:pointer;padding:6px 0}.hors ul{list-style:none;padding-left:18px;margin:0}
+
+/* téléphone */
+@media(max-width:700px){
+  .top{flex-wrap:wrap;height:auto;padding:10px 14px 0;gap:8px 10px;overflow:visible}
+  .top .droite{margin-left:auto}
+  .top .cherche{display:none}
+  .espaces{order:3;width:100%;height:42px;overflow-x:auto;margin:0 -4px}
+  .espaces a{padding:0 10px}
+  main{padding:22px 16px 80px}
+  .nom-ed{flex-direction:column;gap:0}
+  .profil-ed .titre-champ{font-size:28px}
+  .sous-onglets{width:100%}
+  .barre{padding:10px 14px}
+  .barre .etat{font-size:12px}
+  .barre .mono{display:none}
+}
+.liste .arbre-boite li,.liste .hors li{border-bottom:0}.liste li.noeud{display:block;padding:0}.liste li.feuille{display:flex;padding:5px 0}

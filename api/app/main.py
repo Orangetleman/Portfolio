@@ -59,6 +59,51 @@ def fiches():
                                'ORDER BY type_fiche, ordre, id_fiche')]
 
 
+def _respecte(f, r):
+    """Une fiche (dict) respecte-t-elle une règle de groupe automatique ?"""
+    champ, op, v = r['champ'], r['operateur'], str(r['valeur'])
+    if champ in ('tag', 'categorie_tag'):
+        dedans = v in f[champ]
+        return dedans if op == '=' else not dedans if op == '!=' else False
+    x = str(f.get(champ) or '')
+    if not x:
+        return False
+    return {'=': x == v, '!=': x != v, '>=': x >= v, '<=': x <= v}.get(op, False)
+
+
+@app.get('/api/arborescence', dependencies=[session])
+def arborescence():
+    """Les groupes en arbre, avec les fiches qu'ils contiennent (à la main ou par règle)."""
+    c = base()
+    fiches = {}
+    for r in c.execute('SELECT f.id_fiche, f.slug, f.titre, f.type_fiche, f.visibilite, p.statut, p.date_debut '
+                       'FROM fiche f LEFT JOIN projet p USING(id_fiche) WHERE f.type_fiche != \'groupe\' ORDER BY f.ordre'):
+        fiches[r['id_fiche']] = dict(slug=r['slug'], titre=r['titre'], type=r['type_fiche'], visibilite=r['visibilite'],
+                                     type_fiche=r['type_fiche'], statut=r['statut'], annee=(r['date_debut'] or '')[:4],
+                                     tag=set(), categorie_tag=set())
+    for r in c.execute('SELECT e.id_fiche, t.slug, k.libelle FROM etiqueter e JOIN tag t USING(id_tag) '
+                       'JOIN categorie_tag k USING(id_categorie)'):
+        if r[0] in fiches:
+            fiches[r[0]]['tag'].add(r[1])
+            fiches[r[0]]['categorie_tag'].add(r[2])
+    groupes = []
+    for r in c.execute('SELECT f.id_fiche, f.slug, f.titre, f.visibilite, g.type_groupe, '
+                       '(SELECT slug FROM fiche WHERE id_fiche=g.id_parent) AS parent '
+                       'FROM fiche f JOIN groupe g USING(id_fiche) ORDER BY f.ordre'):
+        regles = [dict(x) for x in c.execute('SELECT champ, operateur, valeur FROM regle WHERE id_groupe=?', (r[0],))]
+        mains = [x[0] for x in c.execute('SELECT id_fiche FROM contenir WHERE id_groupe=? ORDER BY ordre', (r[0],))]
+        membres = [dict(fiches[i], auto=False) for i in mains if i in fiches]
+        if regles:
+            membres += [dict(f, auto=True) for i, f in fiches.items()
+                        if i not in mains and all(_respecte(f, x) for x in regles)]
+        groupes.append(dict(slug=r['slug'], titre=r['titre'], visibilite=r['visibilite'], type=r['type_groupe'],
+                            parent=r['parent'], regles=bool(regles),
+                            fiches=[{k: m[k] for k in ('slug', 'titre', 'type', 'visibilite', 'auto')} for m in membres]))
+    dans = {f['slug'] for g in groupes for f in g['fiches']}
+    return {'groupes': groupes, 'hors_groupe': [dict(slug=f['slug'], titre=f['titre'], type=f['type'])
+                                                for f in fiches.values() if f['slug'] not in dans and f['type'] == 'projet']}
+
+
 @app.get('/api/fiches/{slug}', dependencies=[session])
 def lire_fiche(slug: str):
     try:

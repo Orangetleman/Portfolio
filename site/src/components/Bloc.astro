@@ -22,7 +22,21 @@ const image = (e: any) => (rempli(e?.image) ? e.image : null);
 {b.type === 'citation' && <blockquote class="cit"><p>{b.contenu}</p>{rempli(b.auteur) && <cite>{b.auteur}</cite>}</blockquote>}
 {b.type === 'compteur' && <div class="chif seul"><div><b>{b.valeur}</b>{rempli(b.libelle) && <span>{b.libelle}</span>}</div></div>}
 {b.type === 'video' && <a class="video" href={b.url} target="_blank" rel="noopener">Voir la vidéo ↗</a>}
-{b.type === 'collection' && (
+{b.type === 'collection' && b.affichage === 'details' && (
+  <ul class="detail">
+    {elements.map((e: any) => (
+      <li>
+        {image(e) && <img src={e.image} alt="" loading="lazy" />}
+        <div>
+          <b>{rempli(e.url) ? <a href={e.url} target="_blank" rel="noopener">{e.titre}</a> : e.titre}</b>
+          {rempli(e.texte) && <p>{e.texte}</p>}
+          {e.tags?.length > 0 && <div class="tags">{e.tags.map((t: string) => <span class="tag">{t}</span>)}</div>}
+        </div>
+      </li>
+    ))}
+  </ul>
+)}
+{b.type === 'collection' && b.affichage !== 'details' && (
   <div class="coll">
     {favori && (
       <div class="fav">

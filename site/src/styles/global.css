@@ -257,3 +257,9 @@ a.pil:hover{border-color:var(--texte)}
 .bulle{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translate(-50%,4px);width:max-content;max-width:220px;padding:8px 10px;border-radius:8px;background:var(--texte);color:var(--fond);font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--ease);z-index:2}
 .jaqs li:hover .bulle{opacity:1;transform:translate(-50%,0)}
 .chif.seul{display:flex}
+.detail{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.detail li{display:flex;gap:14px;align-items:flex-start}
+.detail img{width:64px;aspect-ratio:3/4;object-fit:cover;border-radius:8px;flex:none}
+.detail b{display:block;font-weight:600}
+.detail b a{text-decoration:none}
+.detail p{margin:4px 0 8px;color:var(--doux)}

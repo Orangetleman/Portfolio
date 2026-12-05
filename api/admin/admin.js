@@ -255,10 +255,32 @@ function triable(ul, fin) {
   ul.addEventListener('dragend', () => { tenu?.classList.remove('glisse'); tenu = null; fin([...ul.children]); });
 }
 
+const NOMS_GROUPES = { etablissement: 'établissement', formation: 'formation', equipe: 'équipe', evenement: 'événement', collection: 'collection' };
+
+/** Les groupes en arbre : sous-groupes, puis les fiches qu'ils contiennent. */
+async function arbreGroupes() {
+  const { groupes, hors_groupe } = await api('GET', '/api/arborescence');
+  const noeud = (g) => h('li', { class: 'noeud' },
+    h('details', { open: true },
+      h('summary', {}, h('a', { href: `/contenu/${g.slug}`, 'data-nav': true }, h('b', {}, g.titre)),
+        h('span', { class: 'puce' }, NOMS_GROUPES[g.type] || g.type),
+        g.regles ? h('span', { class: 'puce', title: 'Les fiches s\'y rangent toutes seules selon ses règles' }, 'auto') : null,
+        g.visibilite !== 'publique' ? h('span', { class: `puce ${g.visibilite}` }, g.visibilite.replace('_', ' ')) : null),
+      h('ul', {},
+        groupes.filter((x) => x.parent === g.slug).map(noeud),
+        g.fiches.map((f) => h('li', { class: 'feuille' }, h('a', { href: `/contenu/${f.slug}`, 'data-nav': true }, f.titre),
+          h('span', { class: 'pale' }, TYPES[f.type].toLowerCase(), f.auto ? ' · par règle' : ''))))));
+  return h('li', { class: 'arbre-boite' },
+    h('ul', { class: 'arbre' }, groupes.filter((g) => !g.parent).map(noeud)),
+    hors_groupe.length ? h('details', { class: 'hors' }, h('summary', { class: 'pale' }, `${hors_groupe.length} projet${hors_groupe.length > 1 ? 's' : ''} dans aucun groupe`),
+      h('ul', {}, hors_groupe.map((f) => h('li', { class: 'feuille' }, h('a', { href: `/contenu/${f.slug}`, 'data-nav': true }, f.titre))))) : null);
+}
+
 async function vueContenu() {
   const fiches = await api('GET', '/api/fiches');
   const ul = h('ul', { class: 'liste' });
-  const remplir = () => {
+  const remplir = async () => {
+    if (filtreType === 'groupe') return ul.replaceChildren(await arbreGroupes());
     const visibles = fiches.filter((f) => f.type === filtreType);
     ul.replaceChildren(...visibles.map((f, i) => h('li', { draggable: true, 'data-slug': f.slug, class: 'st', style: `--i:${i}` },
       h('span', { class: 'poignee', title: 'Glisser pour réordonner' }, '⋮⋮'),
@@ -420,9 +442,14 @@ function marquer() {
 
 function champ(libelle, el) { return h('label', { class: 'champ' }, h('span', {}, libelle), el); }
 
+/** « A_ECRIRE : consigne » → la consigne, à afficher dans le champ vide. */
+const consigne = (v) => { const t = v.trim().replace(/^A_(ECRIRE|FOURNIR)\s*(\(facultatif\))?\s*:?\s*/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+
 function texte(d, cle, attrs = {}) {
-  const el = h(attrs.multi ? 'textarea' : 'input', { type: attrs.multi ? null : 'text', value: d[cle] ?? '', class: attrs.class, placeholder: attrs.placeholder, rows: attrs.rows });
-  const maj = () => { el.classList.toggle('a-ecrire', aEcrire(el.value)); };
+  const afaire = aEcrire(d[cle]);
+  const el = h(attrs.multi ? 'textarea' : 'input', { type: attrs.multi ? null : 'text', value: afaire ? '' : d[cle] ?? '', class: attrs.class,
+    placeholder: afaire ? (consigne(d[cle]) || attrs.placeholder || 'À écrire') : attrs.placeholder, rows: attrs.rows });
+  const maj = () => { el.classList.toggle('a-ecrire', afaire && el.value === ''); };
   el.addEventListener('input', () => { d[cle] = el.value === '' && attrs.vide !== '' ? null : el.value; maj(); marquer(); });
   maj();
   return el;
@@ -476,12 +503,14 @@ function lignes(titre, d, cle, colonnes, nouvelle) {
 const TYPES_BLOC = {
   texte: { nom: 'Texte', aide: 'Un paragraphe sous un titre', neuf: () => ({ contenu: '' }) },
   galerie: { nom: 'Galerie de photos', aide: 'Des photos de la médiathèque', neuf: () => ({ elements: [] }) },
-  collection: { nom: 'Collection', aide: 'Jeux, livres, films… jaquettes, favori, tags', neuf: () => ({ elements: [] }) },
-  en_ce_moment: { nom: 'En ce moment', aide: 'Ce qui t\'occupe ces temps-ci', neuf: () => ({ contenu: { titre: '', texte: '' } }) },
+  collection: { nom: 'Liste', aide: 'Plusieurs éléments sous un même titre (jeux, livres…) : en jaquettes ou en détail', neuf: () => ({ elements: [], affichage: 'jaquettes' }) },
+  en_ce_moment: { nom: 'En ce moment', aide: 'Ce qui t\'occupe ces temps-ci (un seul élément)', neuf: () => ({ contenu: { titre: '', texte: '' } }) },
   citation: { nom: 'Citation', aide: 'Une phrase et son auteur', neuf: () => ({ contenu: '', auteur: '' }) },
   compteur: { nom: 'Chiffre', aide: 'Un nombre mis en avant', neuf: () => ({ valeur: '', libelle: '' }) },
   video: { nom: 'Vidéo', aide: 'Un lien YouTube', neuf: () => ({ url: '' }) },
 };
+
+const AVEC_TITRE = ['texte', 'galerie', 'collection'];
 
 /** Zone de texte qui grandit avec son contenu. */
 function grandir(el) {
@@ -543,8 +572,13 @@ function editerElement(e, fin) {
 /** Collection : le favori en grand, puis la grille de jaquettes (glisser pour réordonner). */
 function editeurCollection(b) {
   b.elements = (b.elements || []).map((e) => (typeof e === 'string' ? { titre: e } : e));
+  b.affichage = b.affichage || 'jaquettes';
   const boite = h('div', { class: 'collection-ed' });
+  const modes = h('div', { class: 'filt petit' }, [['jaquettes', 'Jaquettes'], ['details', 'En détail']].map(([v, l]) =>
+    h('button', { type: 'button', 'aria-pressed': String(b.affichage === v), onclick: () => { b.affichage = v; marquer(); remplir(); } }, l)));
   const remplir = () => {
+    modes.querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-pressed', String((i ? 'details' : 'jaquettes') === b.affichage)));
+    if (b.affichage === 'details') return remplirDetails();
     // un seul favori à la fois
     const favs = b.elements.filter((e) => e.favori);
     for (const e of favs.slice(0, -1)) e.favori = false;
@@ -576,12 +610,31 @@ function editeurCollection(b) {
       remplir();
     };
     boite.replaceChildren(...[
+      modes,
       fav ? h('button', { type: 'button', class: 'favori-ed', onclick: () => editerElement(fav, remplir) }, jaquette(fav),
         h('div', { class: 'colonne', style: 'gap:6px;align-content:start' }, h('span', { class: 'champ-t' }, 'Favori'), h('b', {}, fav.titre || 'Sans titre'),
           fav.texte ? h('p', { class: 'doux', style: 'margin:0' }, fav.texte) : null,
           fav.tags?.length ? h('div', { class: 'choix' }, fav.tags.map((t) => h('span', { class: 'puce' }, t))) : null)) : null,
       grille,
       !fav && b.elements.length ? h('p', { class: 'pale', style: 'margin:0' }, 'Ouvre une jaquette et coche « Mon favori » pour la mettre en grand.') : null].filter(Boolean));
+  };
+  // en détail : chaque élément est une sous-section (image, titre, texte)
+  const remplirDetails = () => {
+    const ul = h('div', { class: 'details-ed' }, b.elements.map((e, i) => h('div', { class: 'detail-ed' },
+      h('div', { style: 'width:72px' }, choixImage(e, 'image', { jaquette: true })),
+      h('div', { class: 'colonne', style: 'gap:4px;align-content:start' },
+        texte(e, 'titre', { placeholder: 'Titre', class: 'gras' }),
+        grandir(texte(e, 'texte', { multi: true, rows: 2, class: 'para', placeholder: 'Ce que tu en dis' })),
+        h('div', { style: 'display:flex;gap:12px' },
+          i > 0 ? h('button', { type: 'button', class: 'lien', onclick: () => { [b.elements[i - 1], b.elements[i]] = [b.elements[i], b.elements[i - 1]]; marquer(); remplir(); } }, '↑ Monter') : null,
+          h('button', { type: 'button', class: 'lien', onclick: () => editerElement(e, remplir) }, 'Tags et lien'),
+          h('button', { type: 'button', class: 'lien', onclick: () => { b.elements.splice(i, 1); marquer(); remplir(); } }, 'Retirer'))))));
+    boite.replaceChildren(modes, ul, h('button', { type: 'button', class: 'btn ajout', onclick: () => {
+      b.elements.push({ titre: '', texte: '' });
+      marquer();
+      remplir();
+      boite.querySelector('.detail-ed:last-child input')?.focus();
+    } }, '+ Ajouter un élément'));
   };
   remplir();
   return boite;
@@ -626,7 +679,7 @@ function blocs(d) {
       h('span', { class: 'poignee', draggable: true, title: 'Glisser pour déplacer' }, '⋮⋮'),
       h('span', { class: 'puce' }, TYPES_BLOC[b.type]?.nom || b.type),
       h('button', { type: 'button', class: 'lien', onclick: () => { if (confirm('Supprimer cette section ?')) { d.blocs.splice(i, 1); marquer(); remplir(); } } }, 'Supprimer')),
-    texte(b, 'titre', { placeholder: 'Titre de la section', class: 'h2-ed' }),
+    AVEC_TITRE.includes(b.type) ? texte(b, 'titre', { placeholder: 'Titre de la section', class: 'h2-ed' }) : null,
     corpsBloc(b))));
   let tenu = null;
   ul.addEventListener('dragstart', (e) => {
@@ -704,7 +757,7 @@ function formulaire(type, d) {
   }
   if (type === 'passion') return [
     h('div', { class: 'colonne page' }, texte(d, 'titre', { class: 'titre-champ', placeholder: 'Titre' }),
-      grandir(texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 2, placeholder: 'Accroche' })), blocs(d), notes),
+      grandir(texte(d, 'accroche', { multi: true, class: 'acc-champ', rows: 2, placeholder: 'Ce qui te plaît dans cette passion' })), blocs(d), notes),
     h('aside', { class: 'reglages' }, visib, champ('Depuis', mois(d, 'depuis')), slug),
   ];
   if (type === 'experience') return [
