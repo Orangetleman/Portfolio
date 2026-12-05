@@ -110,16 +110,19 @@ def lire_fiche(slug: str):
         t, d = donnees.lire(base(), slug)
     except KeyError:
         raise HTTPException(404, 'Fiche introuvable.')
-    return {'type': t, 'donnees': d}
+    v = base().execute('SELECT modifie_le FROM fiche WHERE slug=?', (slug,)).fetchone()[0]
+    return {'type': t, 'donnees': d, 'version': v}
 
 
 @app.put('/api/fiches/{slug}', dependencies=[session])
 async def ecrire_fiche(slug: str, request: Request):
     corps = await request.json()
     c = base()
-    r = c.execute('SELECT type_fiche FROM fiche WHERE slug=?', (slug,)).fetchone()
+    r = c.execute('SELECT type_fiche, modifie_le FROM fiche WHERE slug=?', (slug,)).fetchone()
     if not r:
         raise HTTPException(404, 'Fiche introuvable.')
+    if corps.get('version') and corps['version'] != r['modifie_le'] and not corps.get('forcer'):
+        raise HTTPException(409, "Cette fiche a changé ailleurs depuis que tu l'as ouverte.")
     d = corps['donnees']
     try:
         if d.get('slug') != slug:  # renommer : le slug change, l'identifiant reste
@@ -131,7 +134,7 @@ async def ecrire_fiche(slug: str, request: Request):
         if d.get('slug') != slug:
             c.execute('UPDATE fiche SET slug=? WHERE slug=?', (slug, d.get('slug')))
         _erreur(e)
-    return donnees.lire(c, d['slug'])[1]
+    return {**lire_fiche(d['slug']), 'donnees': donnees.lire(c, d['slug'])[1]}
 
 
 @app.post('/api/fiches', dependencies=[session])

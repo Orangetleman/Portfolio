@@ -789,7 +789,7 @@ function couleur(d) {
 }
 
 async function vueFiche(slug) {
-  const { type, donnees } = await api('GET', `/api/fiches/${encodeURIComponent(slug)}`);
+  let { type, donnees, version } = await api('GET', `/api/fiches/${encodeURIComponent(slug)}`);
   let d = structuredClone(donnees);
   const zone = h('div', { class: 'edit' });
   const construire = () => zone.replaceChildren(...formulaire(type, d));
@@ -801,7 +801,19 @@ async function vueFiche(slug) {
     if (!d.slug) throw new Error('Il faut une adresse (slug).');
     if (type === 'experience') d.titre = d.intitule;
     const ancien = slug;
-    d = await api('PUT', `/api/fiches/${encodeURIComponent(ancien)}`, { donnees: d });
+    let rep;
+    try {
+      rep = await api('PUT', `/api/fiches/${encodeURIComponent(ancien)}`, { donnees: d, version });
+    } catch (e) {
+      if (!e.message.startsWith('Cette fiche a changé')) throw e;
+      if (confirm('Cette fiche a été modifiée ailleurs (autre onglet, autre appareil) depuis que tu l\'as ouverte.\n\nOK : recharger la version la plus récente (tes changements ici sont perdus).\nAnnuler : garder ta version et écraser l\'autre.')) {
+        etat.modifie = false;
+        return transition(rendre);
+      }
+      rep = await api('PUT', `/api/fiches/${encodeURIComponent(ancien)}`, { donnees: d, version, forcer: true });
+    }
+    d = rep.donnees;
+    version = rep.version;
     etat.modifie = false;
     toast('Enregistré');
     etat.refs = await api('GET', '/api/referentiels');

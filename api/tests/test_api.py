@@ -42,7 +42,7 @@ def test_modifier_une_fiche(client):
     t.cookies.set('session', 'jeton-test')
     d = t.get('/api/fiches/piou').json()['donnees']
     d['accroche'] = 'Récolter les miettes.'
-    assert t.put('/api/fiches/piou', json={'donnees': d}, headers=ORIGINE).json()['accroche'] == 'Récolter les miettes.'
+    assert t.put('/api/fiches/piou', json={'donnees': d}, headers=ORIGINE).json()['donnees']['accroche'] == 'Récolter les miettes.'
     assert any(x['slug'] == 'piou' for x in t.get('/api/bureau').json()['a_publier'])
     assert len(t.get('/api/fiches/piou/revisions').json()) == 1
 
@@ -114,3 +114,16 @@ def test_envoyer_une_photo(client, tmp_path, monkeypatch):
     moi['photo'] = m['url']
     t.put('/api/referentiels', json={'moi': moi}, headers=ORIGINE)
     assert t.delete(f"/api/medias/{m['id_media']}", headers=ORIGINE).status_code == 409
+
+
+def test_conflit_de_version(client):
+    t, _ = client
+    t.cookies.set('session', 'jeton-test')
+    f = t.get('/api/fiches/piou').json()
+    d, v = f['donnees'], f['version']
+    t.put('/api/fiches/piou', json={'donnees': d}, headers=ORIGINE)
+    import time; time.sleep(1.1)
+    d['accroche'] = 'autre'
+    t.put('/api/fiches/piou', json={'donnees': d}, headers=ORIGINE)
+    assert t.put('/api/fiches/piou', json={'donnees': d, 'version': v}, headers=ORIGINE).status_code == 409
+    assert t.put('/api/fiches/piou', json={'donnees': d, 'version': v, 'forcer': True}, headers=ORIGINE).status_code == 200
