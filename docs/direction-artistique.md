@@ -75,6 +75,11 @@ Leafy Life `#8fd45f`, Bobs `#ac8ff0` (variantes plus foncées en mode clair).
 - Changement d'ambiance ou de mode : fondu de toute la page.
 - API View Transitions (celle qu'utilise Astro) ; tout est coupé si le système demande moins
   d'animations.
+- **Règle générale : aucun changement brusque.** Tout ce qui déplace la vue ou change ce qui est
+  affiché s'anime : un lien vers un endroit de la même page fait glisser jusqu'à lui (jamais de
+  saut), un élément qui apparaît ou disparaît entre en fondu ou en glissant, un réordonnancement
+  se replace en douceur. Vaut pour le site comme pour l'admin, et pour toute nouvelle
+  fonctionnalité. Seule exception : le système demande moins d'animations.
 
 ## Texte
 

@@ -102,6 +102,17 @@ const glisse = {
     };
     document.addEventListener('astro:after-swap', appliquerTheme);
 
+    // Lien vers un endroit de la même page : on glisse jusqu'à lui, jamais de saut (voir docs/direction-artistique.md).
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+      const cible = a && a.hash.length > 1 ? document.getElementById(decodeURIComponent(a.hash.slice(1))) : null;
+      if (!cible || e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      const doux = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      cible.scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'start' });
+      history.replaceState(history.state, '', a.hash);
+    }, true); // phase de capture : avant le routeur d'Astro, qui sauterait directement
+
     // Mesure d'audience sans cookie : le chemin et le domaine d'origine, rien d'autre.
     // « #pas-moi » dans l'adresse arrête de compter les visites de cet appareil.
     let premiere = true;
