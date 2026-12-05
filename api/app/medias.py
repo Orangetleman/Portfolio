@@ -18,7 +18,7 @@ from .auth import exiger_session
 from .base import base
 
 routeur = APIRouter(prefix='/api/medias', dependencies=[Depends(exiger_session)])
-TAILLE_MAX = 25 * 1024 * 1024
+TAILLE_MAX = 90 * 1024 * 1024  # Cloudflare refuse au-delà de 100 Mo
 COTE_MAX = 2400
 
 
@@ -64,10 +64,11 @@ async def envoyer(request: Request):
     if not brut:
         raise HTTPException(400, 'Fichier vide.')
     if len(brut) > TAILLE_MAX:
-        raise HTTPException(413, 'Image trop lourde (25 Mo au plus).')
+        raise HTTPException(413, 'Image trop lourde (90 Mo au plus).')
     try:
         img = Image.open(io.BytesIO(brut))
         meta = _exif(img)
+        img.draft('RGB', (COTE_MAX, COTE_MAX))  # JPEG : décodé déjà réduit, peu de mémoire sur le Pi
         img = ImageOps.exif_transpose(img)
         img.thumbnail((COTE_MAX, COTE_MAX))
         if img.mode not in ('RGB', 'RGBA'):
