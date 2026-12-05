@@ -37,6 +37,11 @@ const glisse = {
   <meta property="og:title" content={titrePage} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://myprisme.fr/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={EN_ANGLAIS ? "Christophe De Almeida's portfolio" : 'Portfolio de Christophe De Almeida'} />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
   {prive ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
   {!prive && autreLangue && <link rel="alternate" hreflang="fr" href={new URL(versFr, Astro.site)} />}

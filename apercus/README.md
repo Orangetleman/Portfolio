@@ -19,6 +19,7 @@ Si l'image change, on met à jour l'aperçu, jamais l'inverse.
 | `sudoku-graphes.html` | la grille colorée produite par le programme (`graphe_colore_9x9.dot`) | non |
 | `myprism.html` | l'interface de MyPrism (couleurs de `app.css`, icône) et un message relayé | non |
 | `projets-premiere.html` | l'histogramme du lancer de dés et la suite de Conway | non |
+| `portfolio.html` | `png/portfolio.png`, aussi l'`og:image` de myprisme.fr (`site/public/og-image.png`) | non, on y est déjà |
 
 Le site Astro lit ces fichiers directement (`site/src/lib/apercus.ts`) : modifier un aperçu
 ici suffit, il n'y a pas de copie à tenir à jour. `polices/` et `img/` sont recopiés dans
@@ -38,7 +39,11 @@ node apercus/rendu.mjs apercus/graphe-philosophie.html apercus/png/graphe-philos
 ```
 
 Même chose pour les autres, avec le sélecteur du bloc : `.og-leafy`, `.og-bobs`, `.og-piou`,
-`.og-simon`, `.og-sudoku`, `.og-premiere`.
+`.og-simon`, `.og-sudoku`, `.og-premiere`, `.og-portfolio`.
+
+Sans puppeteer, Chrome seul suffit pour un aperçu qui remplit toute la page :
+`chrome --headless=new --hide-scrollbars --window-size=1200,630 --screenshot=apercus/png/portfolio.png apercus/portfolio.html`
+(puis recopier le PNG dans `site/public/og-image.png`).
 
 `rendu.mjs` utilise le Chrome installé (`C:/Program Files/Google/Chrome/Application/chrome.exe`).
 

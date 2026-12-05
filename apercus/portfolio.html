@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Référence : le site lui-même (myprisme.fr, ambiance Nuit, polices du site) et le bouton Publier de son admin -->
+<style>
+html,body{margin:0}
+@font-face{font-family:"AP Bricolage";font-weight:500 700;src:url(polices/bricolage-grotesque-500-700.woff2) format("woff2")}
+@font-face{font-family:"AP Inter";font-weight:400;src:url(polices/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"AP Inter";font-weight:600;src:url(polices/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"AP JetBrains";font-weight:500;src:url(polices/jetbrains-mono-500.woff2) format("woff2")}
+.og-portfolio{--u:1px;--o:#ff7a2e;position:relative;width:calc(1200*var(--u));aspect-ratio:1200/630;overflow:hidden;color:#f0ecfa;font-family:"AP Inter",system-ui,sans-serif;
+  background:radial-gradient(calc(700*var(--u)) calc(420*var(--u)) at 85% 110%,#ff7a2e2e,transparent 70%),radial-gradient(calc(600*var(--u)) calc(400*var(--u)) at 0% 0%,#5b3fa82a,transparent 70%),#0d0a16}
+.og-portfolio .mono{font-family:"AP JetBrains",ui-monospace,monospace}
+.og-portfolio .gauche{position:absolute;left:calc(72*var(--u));top:calc(118*var(--u));width:calc(420*var(--u))}
+.og-portfolio .dom{display:flex;align-items:center;gap:calc(12*var(--u));font-size:calc(20*var(--u));color:var(--o)}
+.og-portfolio .dom i{width:calc(12*var(--u));height:calc(12*var(--u));border-radius:calc(3*var(--u));background:var(--o)}
+.og-portfolio h1{margin:calc(22*var(--u)) 0 0;font-family:"AP Bricolage",system-ui,sans-serif;font-weight:700;font-size:calc(96*var(--u));letter-spacing:-.03em;line-height:.95}
+.og-portfolio .sous{margin:calc(24*var(--u)) 0 0;font-size:calc(25*var(--u));line-height:1.4;color:#aaa0c4}
+.og-portfolio .pile{position:absolute;left:calc(72*var(--u));bottom:calc(70*var(--u));display:flex;gap:calc(10*var(--u))}
+.og-portfolio .pile span{font-size:calc(15*var(--u));color:#aaa0c4;border:calc(1*var(--u)) solid #3a3150;border-radius:999px;padding:calc(6*var(--u)) calc(14*var(--u))}
+/* la fenêtre du site */
+.og-portfolio .fen{position:absolute;left:calc(560*var(--u));top:calc(64*var(--u));width:calc(600*var(--u));height:calc(470*var(--u));border-radius:calc(16*var(--u));border:calc(1*var(--u)) solid #3a3150;background:#0d0a16;overflow:hidden;box-shadow:0 calc(30*var(--u)) calc(70*var(--u)) rgb(0 0 0/55%)}
+.og-portfolio .barre{display:flex;align-items:center;gap:calc(8*var(--u));height:calc(40*var(--u));padding:0 calc(16*var(--u));background:#141020;border-bottom:calc(1*var(--u)) solid #272035}
+.og-portfolio .barre b{width:calc(11*var(--u));height:calc(11*var(--u));border-radius:50%;background:#3a3150}
+.og-portfolio .barre .url{margin-left:calc(14*var(--u));flex:1;height:calc(24*var(--u));border-radius:calc(7*var(--u));background:#0d0a16;font-size:calc(13*var(--u));color:#756b90;display:flex;align-items:center;padding-left:calc(12*var(--u))}
+.og-portfolio .tete{display:flex;align-items:center;justify-content:space-between;height:calc(46*var(--u));padding:0 calc(22*var(--u));border-bottom:calc(1*var(--u)) solid #272035}
+.og-portfolio .marque{display:flex;align-items:center;gap:calc(8*var(--u));font-family:"AP Bricolage",sans-serif;font-weight:650;font-size:calc(15*var(--u))}
+.og-portfolio .marque i{width:calc(8*var(--u));height:calc(8*var(--u));border-radius:calc(2*var(--u));background:var(--o)}
+.og-portfolio .onglets{display:flex;gap:calc(16*var(--u));font-size:calc(12*var(--u));color:#aaa0c4;height:100%}
+.og-portfolio .onglets span{display:flex;align-items:center;position:relative}
+.og-portfolio .onglets .actif{color:#f0ecfa}
+.og-portfolio .onglets .actif::after{content:"";position:absolute;left:0;right:0;bottom:calc(-1*var(--u));height:calc(2*var(--u));background:var(--o)}
+.og-portfolio .idn{display:flex;gap:calc(18*var(--u));align-items:center;padding:calc(24*var(--u)) calc(22*var(--u)) calc(18*var(--u))}
+.og-portfolio .av{width:calc(70*var(--u));height:calc(70*var(--u));border-radius:calc(16*var(--u));background:linear-gradient(140deg,#3a2a5c,#1c1729);border:calc(1*var(--u)) solid #3a3150;display:grid;place-items:center;font-family:"AP Bricolage",sans-serif;font-weight:700;font-size:calc(24*var(--u));color:#aaa0c4}
+.og-portfolio .idn strong{display:block;font-family:"AP Bricolage",sans-serif;font-weight:700;font-size:calc(30*var(--u));letter-spacing:-.02em;line-height:1}
+.og-portfolio .idn p{margin:calc(7*var(--u)) 0 calc(10*var(--u));font-size:calc(13*var(--u));color:#aaa0c4}
+.og-portfolio .pils{display:flex;gap:calc(7*var(--u))}
+.og-portfolio .pils span{font-size:calc(11*var(--u));border:calc(1*var(--u)) solid #3a3150;border-radius:999px;padding:calc(4*var(--u)) calc(10*var(--u));color:#f0ecfa}
+.og-portfolio .pils .dispo::before{content:"";display:inline-block;width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%;background:var(--o);margin-right:calc(6*var(--u));vertical-align:middle}
+.og-portfolio .lbl{padding:0 calc(22*var(--u));font-size:calc(10*var(--u));letter-spacing:.12em;color:#756b90}
+.og-portfolio .cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(12*var(--u));padding:calc(10*var(--u)) calc(22*var(--u)) 0}
+.og-portfolio .carte .vis{position:relative;aspect-ratio:1200/630;border-radius:calc(9*var(--u));border:calc(1*var(--u)) solid #272035;overflow:hidden;background:var(--f)}
+.og-portfolio .carte b{display:block;margin-top:calc(8*var(--u));font-family:"AP Bricolage",sans-serif;font-size:calc(13*var(--u))}
+.og-portfolio .carte em{display:block;margin-top:calc(5*var(--u));height:calc(5*var(--u));width:85%;border-radius:9px;background:#272035}
+.og-portfolio .carte em+em{width:60%}
+.og-portfolio .vis .l{position:absolute;left:10%;height:7%;border-radius:9px;background:#ffffff40}
+/* la carte du portfolio contient… le portfolio */
+.og-portfolio .mise{position:absolute;inset:14% 8% 0 34%;border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;border:calc(1*var(--u)) solid #3a3150;border-bottom:0;background:#0d0a16;overflow:hidden}
+.og-portfolio .mise::before{content:"";position:absolute;left:0;right:0;top:0;height:14%;background:#141020}
+.og-portfolio .mise::after{content:"";position:absolute;left:10%;top:28%;width:22%;aspect-ratio:1;border-radius:20%;background:#3a2a5c;box-shadow:calc(22*var(--u)) calc(1*var(--u)) 0 calc(-3*var(--u)) #f0ecfa55}
+.og-portfolio .mise i{position:absolute;bottom:10%;width:26%;aspect-ratio:1200/630;border-radius:calc(2*var(--u));background:var(--c)}
+/* l'admin, qui publie */
+.og-portfolio .admin{position:absolute;left:calc(500*var(--u));top:calc(442*var(--u));display:flex;align-items:center;gap:calc(16*var(--u));padding:calc(16*var(--u)) calc(18*var(--u));border-radius:calc(14*var(--u));background:#141020;border:calc(1*var(--u)) solid #3a3150;box-shadow:0 calc(20*var(--u)) calc(50*var(--u)) rgb(0 0 0/60%)}
+.og-portfolio .admin .ad{font-size:calc(13*var(--u));color:#756b90;line-height:1.35}
+.og-portfolio .admin .ad b{display:block;color:#f0ecfa;font-size:calc(15*var(--u));font-weight:600}
+.og-portfolio .publier{display:flex;align-items:center;gap:calc(10*var(--u));background:var(--o);color:#1a0b02;font-weight:600;font-size:calc(17*var(--u));border-radius:calc(10*var(--u));padding:calc(10*var(--u)) calc(16*var(--u))}
+.og-portfolio .publier span{font-size:calc(12*var(--u));background:#1a0b0230;border-radius:999px;padding:calc(1*var(--u)) calc(7*var(--u))}
+</style></head><body>
+<div class="og-portfolio">
+  <div class="gauche">
+    <div class="dom mono"><i></i>myprisme.fr</div>
+    <h1>Portfolio</h1>
+    <p class="sous">Le site se publie depuis son admin, sur un Raspberry Pi.</p>
+  </div>
+  <div class="pile mono"><span>Astro</span><span>FastAPI</span><span>SQLite</span><span>Raspberry Pi</span></div>
+
+  <div class="fen">
+    <div class="barre"><b></b><b></b><b></b><div class="url mono">myprisme.fr</div></div>
+    <div class="tete"><div class="marque"><i></i>Christophe De Almeida</div>
+      <div class="onglets"><span class="actif">Accueil</span><span>Projets</span><span>Parcours</span><span>Passions</span><span>Contact</span></div></div>
+    <div class="idn"><div class="av">CD</div><div><strong>Christophe De Almeida</strong><p>Étudiant en BUT informatique, IUT d'Orsay</p>
+      <div class="pils"><span class="dispo">Ouvert aux stages</span><span>Orsay</span><span>GitHub</span><span>CV</span></div></div></div>
+    <div class="lbl mono">EN CE MOMENT</div>
+    <div class="cartes">
+      <div class="carte"><div class="vis" style="--f:linear-gradient(135deg,#123a33,#0f2a26)"><i class="l" style="top:22%;width:50%"></i><i class="l" style="top:38%;width:35%"></i></div><b>Portail BUT Info</b><em></em><em></em></div>
+      <div class="carte"><div class="vis" style="--f:linear-gradient(135deg,#2a2140,#171225)"><i class="l" style="top:22%;width:45%"></i><i class="l" style="top:38%;width:55%"></i></div><b>Graphe Philosophie</b><em></em><em></em></div>
+      <div class="carte"><div class="vis" style="--f:linear-gradient(135deg,#2b1a10,#160f0c)"><div class="mise"><i style="left:8%;--c:#2f6f66"></i><i style="left:37%;--c:#4b3a78"></i><i style="left:66%;--c:#ff7a2e"></i></div></div><b>Portfolio</b><em></em><em></em></div>
+    </div>
+  </div>
+
+  <div class="admin">
+    <div class="ad"><b>admin.myprisme.fr</b>3 fiches à publier</div>
+    <div class="publier">Publier <span>3</span></div>
+  </div>
+</div>
+</body></html>
