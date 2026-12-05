@@ -125,6 +125,7 @@ def lister():
     c = base()
     dico = dictionnaire(c)
     par_lieu = {r[0]: r[1] for r in c.execute('SELECT lieu, en FROM traduction WHERE lieu IS NOT NULL ORDER BY modifie_le')}
+    anciennes = dict(c.execute('SELECT source, COUNT(*) FROM traduction_ancienne GROUP BY source').fetchall())
     sortie = []
     for s in _a_traduire(c):
         if s['source'] in dico:
@@ -133,8 +134,19 @@ def lister():
             s.update(en='', proposition=par_lieu[s['lieu']], etat='a_revoir')
         else:
             s.update(en='', etat='manquant')
+        s['versions'] = anciennes.get(s['source'], 0)
         sortie.append(s)
     return sortie
+
+
+GARDER_VERSIONS = 15
+
+
+@routeur.get('/versions')
+def versions(source: str):
+    """Les anglais précédents d'un texte, du plus récent au plus ancien."""
+    return [{'en': r[0], 'quand': r[1]} for r in base().execute(
+        'SELECT en, remplace_le FROM traduction_ancienne WHERE source=? ORDER BY id DESC', (source,))]
 
 
 @routeur.put('')
@@ -142,7 +154,15 @@ async def enregistrer(request: Request):
     corps = await request.json()
     source, en = corps.get('source') or '', (corps.get('en') or '').strip()
     c = base()
+    avant = c.execute('SELECT en FROM traduction WHERE source=?', (source,)).fetchone()
+    avant = avant[0] if avant else ''
+    if avant == en:
+        return {'avant': avant}
     with donnees.transaction(c):
+        if avant:  # rien ne se perd : l'ancien anglais part dans l'historique
+            c.execute('INSERT INTO traduction_ancienne(source, en) VALUES (?,?)', (source, avant))
+            c.execute('DELETE FROM traduction_ancienne WHERE source=? AND id NOT IN '
+                      '(SELECT id FROM traduction_ancienne WHERE source=? ORDER BY id DESC LIMIT ?)', (source, source, GARDER_VERSIONS))
         if en:
             c.execute("INSERT INTO traduction(source, en, lieu, modifie_le) VALUES (?,?,?,datetime('now')) "
                       'ON CONFLICT(source) DO UPDATE SET en=excluded.en, lieu=excluded.lieu, modifie_le=excluded.modifie_le',
@@ -150,7 +170,7 @@ async def enregistrer(request: Request):
         else:
             c.execute('DELETE FROM traduction WHERE source=?', (source,))
         donnees.fixer_reglage(c, 'referentiels_modifies', c.execute("SELECT datetime('now')").fetchone()[0])
-    return {'ok': True}
+    return {'avant': avant}
 
 
 @routeur.post('/lot')

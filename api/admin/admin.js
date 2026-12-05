@@ -33,12 +33,13 @@ async function api(methode, chemin, corps) {
 }
 
 let minuteur;
-function toast(texte, erreur = false) {
+function toast(texte, erreur = false, action = null) {
   const t = document.getElementById('toast');
-  t.textContent = texte;
-  t.className = 'vu' + (erreur ? ' erreur' : '');
+  t.replaceChildren(texte);
+  if (action) t.append(h('button', { type: 'button', onclick: () => { t.className = ''; action.faire(); } }, action.texte));
+  t.className = 'vu' + (erreur ? ' erreur' : '') + (action ? ' avec-action' : '');
   clearTimeout(minuteur);
-  minuteur = setTimeout(() => (t.className = ''), erreur ? 5000 : 2200);
+  minuteur = setTimeout(() => (t.className = ''), erreur ? 5000 : action ? 6000 : 2200);
 }
 const essayer = (f) => async (...a) => { try { await f(...a); } catch (e) { toast(e.message, true); } };
 
@@ -1433,33 +1434,74 @@ async function orgaAnglais() {
     barre.style.width = `${(100 * faits) / Math.max(1, segments.length)}%`;
   };
   const liste = h('div', { class: 'traductions' });
+  // Annuler : chaque enregistrement est empilé ; Ctrl+Z hors d'un champ (ou le bouton du message) revient en arrière.
+  const pile = [];
+  const annulerDernier = () => {
+    const d = pile.pop();
+    if (!d) return toast('Rien à annuler');
+    d.restaurer(d.avant, false);
+    toast('Annulé');
+  };
+  const raccourci = (e) => {
+    if (!document.body.contains(liste)) return removeEventListener('keydown', raccourci);
+    const champ = e.target.closest?.('input, textarea, [contenteditable]');
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !champ) { e.preventDefault(); annulerDernier(); }
+  };
+  addEventListener('keydown', raccourci);
   const ligne = (x) => {
     const zone = grandir(h('textarea', { rows: 1, lang: 'en', spellcheck: true, placeholder: 'English…', value: x.en || x.proposition || '' }));
     const etatL = h('span', { class: 'etat-t' });
-    const marquerEtat = () => {
+    let marquerEtat = () => {
       el.dataset.etat = x.etat;
       etatL.textContent = x.etat === 'a_revoir' ? 'Le français a changé' : '';
     };
-    const enregistrer = essayer(async (valeur) => {
+    const enregistrer = essayer(async (valeur, empiler = true) => {
       const en = valeur.trim();
-      if (en === (x.etat === 'ok' ? x.en : '')) return;
+      const avant = x.etat === 'ok' ? x.en : '';
+      if (en === avant) return;
       await api('PUT', '/api/traductions', { source: x.source, en, lieu: x.lieu });
+      if (avant) x.versions = (x.versions || 0) + 1;
       x.en = en;
       x.etat = en ? 'ok' : 'manquant';
+      if (zone.value.trim() !== en) zone.value = en, zone.dispatchEvent(new Event('input'));
       marquerEtat();
       majCompte();
       el.classList.remove('enregistre');
       void el.offsetWidth;
       el.classList.add('enregistre');
+      if (empiler) {
+        pile.push({ avant, restaurer: enregistrer });
+        toast('Enregistré', false, { texte: 'Annuler', faire: annulerDernier });
+      }
       rafraichir();
     });
     zone.addEventListener('change', () => enregistrer(zone.value));
+    // les anglais précédents de ce texte (rien ne se perd côté serveur)
+    const boutonVersions = h('button', { type: 'button', class: 'lien', onclick: essayer(async () => {
+      if (el.querySelector('.versions')) return el.querySelector('.versions').remove();
+      const vs = (await api('GET', `/api/traductions/versions?source=${encodeURIComponent(x.source)}`)).filter((v, i, t) => v.en !== x.en && t.findIndex((w) => w.en === v.en) === i);
+      el.append(h('ol', { class: 'versions' }, vs.length ? vs.map((v) => h('li', {},
+        h('button', { type: 'button', title: 'Revenir à cette version', onclick: () => { el.querySelector('.versions')?.remove(); enregistrer(v.en); } },
+          h('span', {}, v.en), h('small', { class: 'mono pale' }, quand(v.quand))))) : h('li', { class: 'pale' }, 'Aucune version précédente.')));
+    }) });
+    const majVersions = () => { boutonVersions.textContent = x.versions ? `Versions (${x.versions})` : ''; boutonVersions.hidden = !x.versions; };
     const el = h('div', { class: 'trad' },
       h('p', { class: 'fr', lang: 'fr' }, x.source),
       h('div', { class: 'en' }, zone,
         h('div', { class: 'pied-t' }, etatL,
-          h('button', { type: 'button', class: 'lien', title: 'Le même texte en anglais (nom propre, titre…)', onclick: () => { zone.value = x.source; zone.dispatchEvent(new Event('input')); enregistrer(x.source); } }, 'Identique'))));
+          h('span', { class: 'actions-t' }, boutonVersions,
+            h('button', { type: 'button', class: 'lien', title: 'Le même texte en anglais (nom propre, titre…)', onclick: () => {
+              // passe par l'édition du navigateur : Ctrl+Z dans le champ le défait aussi
+              zone.focus();
+              zone.select();
+              if (!document.execCommand?.('insertText', false, x.source)) zone.value = x.source;
+              zone.dispatchEvent(new Event('input'));
+              enregistrer(x.source);
+            } }, 'Identique')))));
     marquerEtat();
+    majVersions();
+    const marquerAvant = marquerEtat;
+    marquerEtat = () => { marquerAvant(); majVersions(); };
     return el;
   };
   const remplir = () => {

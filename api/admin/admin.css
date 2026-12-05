@@ -110,6 +110,9 @@ pre.journal{max-height:300px;overflow:auto;background:var(--surface2);border-rad
 #toast{position:fixed;left:50%;bottom:24px;z-index:30;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--texte);color:var(--fond);border-radius:10px;padding:10px 16px;font-weight:600;transition:all .3s var(--ease)}
 #toast.vu{opacity:1;transform:translate(-50%,0)}
 #toast.erreur{background:var(--alerte);color:#fff}
+#toast.avec-action{pointer-events:auto;display:flex;gap:14px;align-items:center}
+#toast button{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:0}
+#toast button:hover{text-decoration:underline}
 
 /* connexion */
 .porte{min-height:100vh;display:grid;place-items:center;padding:24px}
@@ -399,3 +402,10 @@ body.avec-apercu .reglages{position:static}
 .rappel-trad{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:12px 4px;margin:-20px 0 30px;border-bottom:1px solid var(--ligne)}
 @media(max-width:700px){.trad{grid-template-columns:1fr}}
 .rappel-trad .meta{margin-left:auto}.rappel-trad:hover b{color:var(--accent)}
+
+.actions-t{display:flex;gap:12px}
+.versions{list-style:none;margin:0;padding:6px;grid-column:2;display:grid;gap:2px;border:1px solid var(--ligne2);border-radius:10px;background:var(--surface);animation:glisse .2s var(--ease)}
+.versions button{width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:6px 8px;border-radius:7px;cursor:pointer}
+.versions button:hover{background:var(--ligne)}
+.versions li.pale{padding:6px 8px;font-size:13px}
+@media(max-width:700px){.versions{grid-column:1}}

@@ -11,25 +11,51 @@ const blocs = (x: any) => (x.blocs ?? []).filter(blocUtile);
 <Base titre={t('Passions')} onglet="passions">
   <div class="page">
     <div class="vh"><h1>{t('Passions')}</h1></div>
+    {passions.length > 1 && (
+      <nav class="pas-nav st" aria-label={t('Passions')}>
+        {passions.map((x) => <a href={`#${x.slug}`} data-cible={x.slug}>{x.titre}</a>)}
+      </nav>
+    )}
     <div class="pas">
       {passions.map((x, i) => (
-        <section class="st" style={`--i:${i}`}>
-          <h2>{x.titre}</h2>
-          {rempli(x.accroche) && <p class="acc">{x.accroche}</p>}
-          {blocs(x).map((b: any) => (
-            <div class="sec">
-              {rempli(b.titre) && <h3>{b.titre}</h3>}
-              <Bloc b={b} />
-            </div>
-          ))}
-          {nes(x.slug).map((p) => (
-            <a class="ne" href={u(`/projets/${p.slug}`)} style={`--c:${p.couleur}`}>
-              <Apercu p={p} />
-              <div><b>{p.titre}</b><span>{p.accroche}</span></div>
-            </a>
-          ))}
+        <section class="passion st" id={x.slug} style={`--i:${i + 1}`}>
+          <header class="pas-tete">
+            <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+            <h2>{x.titre}</h2>
+            {rempli(x.accroche) && <p class="acc">{x.accroche}</p>}
+            {nes(x.slug).map((p) => (
+              <a class="ne" href={u(`/projets/${p.slug}`)} style={`--c:${p.couleur}`}>
+                <Apercu p={p} />
+                <div><b>{p.titre}</b><span>{p.accroche}</span></div>
+              </a>
+            ))}
+          </header>
+          <div class="pas-corps">
+            {blocs(x).map((b: any) => (
+              <div class="sec">
+                {rempli(b.titre) && <h3>{b.titre}</h3>}
+                <Bloc b={b} />
+              </div>
+            ))}
+          </div>
         </section>
       ))}
     </div>
   </div>
 </Base>
+
+<script>
+  // Repère dans la barre la passion en cours de lecture.
+  document.addEventListener('astro:page-load', () => {
+    const liens = [...document.querySelectorAll<HTMLAnchorElement>('.pas-nav a')];
+    if (!liens.length) return;
+    const vues = new Map<string, boolean>();
+    const obs = new IntersectionObserver((entrees) => {
+      for (const e of entrees) vues.set(e.target.id, e.isIntersecting);
+      const active = liens.find((a) => vues.get(a.dataset.cible!));
+      liens.forEach((a) => a.toggleAttribute('aria-current', a === active));
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    document.querySelectorAll('.passion').forEach((s) => obs.observe(s));
+    document.addEventListener('astro:before-swap', () => obs.disconnect(), { once: true });
+  });
+</script>

@@ -49,6 +49,8 @@ def _migrer(c):
     # tables ajoutées après coup
     c.execute("CREATE TABLE IF NOT EXISTS traduction (source TEXT PRIMARY KEY, en TEXT NOT NULL, lieu TEXT, "
               "modifie_le TEXT NOT NULL DEFAULT (datetime('now')))")
+    c.execute("CREATE TABLE IF NOT EXISTS traduction_ancienne (id INTEGER PRIMARY KEY, source TEXT NOT NULL, en TEXT NOT NULL, "
+              "remplace_le TEXT NOT NULL DEFAULT (datetime('now')))")
     for table, colonnes in MIGRATIONS.items():
         existantes = {r[1] for r in c.execute(f'PRAGMA table_info({table})')}
         for nom, type_ in colonnes:

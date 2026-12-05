@@ -309,6 +309,12 @@ CREATE TABLE traduction (
   lieu       TEXT,                      -- dernier endroit où le texte servait (pour proposer l'ancien anglais)
   modifie_le TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE traduction_ancienne (      -- les anglais remplacés, pour revenir en arrière
+  id          INTEGER PRIMARY KEY,
+  source      TEXT NOT NULL,
+  en          TEXT NOT NULL,
+  remplace_le TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 CREATE TABLE passkey (
   id_passkey    INTEGER PRIMARY KEY,

@@ -233,3 +233,13 @@ def test_version_anglaise(client):
     complet = donnees.exporter(c, publiques_seulement=False)
     donnees.importer(c, complet)
     assert traduction.dictionnaire(c)[piou['source']] == 'Tweet'
+
+
+def test_traduction_jamais_perdue(client):
+    t, c = client
+    t.cookies.set('session', 'jeton-test')
+    t.headers['Origin'] = config.ORIGINE
+    s = t.get('/api/traductions').json()[0]
+    for en in ('One', 'Two', ''):
+        t.put('/api/traductions', json={'source': s['source'], 'en': en, 'lieu': s['lieu']})
+    assert [v['en'] for v in t.get('/api/traductions/versions', params={'source': s['source']}).json()] == ['Two', 'One']
