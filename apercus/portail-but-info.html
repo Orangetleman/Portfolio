@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Playwrite FR Moderne";src:url(polices/playwrite-fr-moderne-latin-400-normal.woff2)}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;src:url(polices/atkinson-hyperlegible-latin-400-normal.woff2)}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;src:url(polices/atkinson-hyperlegible-latin-700-normal.woff2)}
+@font-face{font-family:"JetBrains Mono";src:url(polices/jetbrains-mono-latin-400-normal.woff2)}
+html,body{margin:0}
+/* --u = 1px dans l'image ; l'aperçu web redéfinit --u pour suivre sa largeur */
+.og-portail{--u:1px;--fond:#28231b;--carte:#332d23;--texte:#f2eadb;--doux:#c4b9a6;--rouge:#f7ab94;--vert:#2c8f74;
+  position:relative;width:calc(1200*var(--u));aspect-ratio:1200/630;overflow:hidden;color:var(--texte);
+  font-family:"Atkinson Hyperlegible",sans-serif;
+  background:repeating-linear-gradient(to bottom,var(--fond) 0 calc(31*var(--u)),#3a3328 calc(31*var(--u)) calc(32*var(--u)));}
+.og-portail .marge{position:absolute;left:calc(92*var(--u));top:0;bottom:0;width:calc(2*var(--u));background:#e58a7c55}
+.og-portail .tete{position:absolute;left:calc(128*var(--u));top:calc(44*var(--u));display:flex;align-items:center;gap:calc(16*var(--u))}
+.og-portail .tete svg{width:calc(52*var(--u));height:calc(52*var(--u))}
+.og-portail .marque{font-family:"Playwrite FR Moderne",cursive;font-size:calc(34*var(--u))}
+.og-portail .marque small{font-family:"Atkinson Hyperlegible";font-size:calc(20*var(--u));color:var(--doux)}
+.og-portail .cartouche{position:absolute;left:calc(128*var(--u));top:calc(138*var(--u));
+  padding:calc(14*var(--u)) calc(34*var(--u)) calc(22*var(--u));border:calc(2*var(--u)) solid var(--texte);border-radius:calc(26*var(--u));
+  box-shadow:0 0 0 calc(5*var(--u)) var(--fond),0 0 0 calc(7*var(--u)) var(--texte);background:var(--fond);transform:rotate(-1deg)}
+.og-portail h1{margin:0;font:400 calc(46*var(--u))/1.5 "Playwrite FR Moderne",cursive}
+.og-portail .sous{margin-top:calc(12*var(--u));font-size:calc(22*var(--u));color:var(--doux)}
+.og-portail .texte{position:absolute;left:calc(128*var(--u));top:calc(420*var(--u));width:calc(520*var(--u));font-size:calc(24*var(--u));line-height:1.45;color:var(--texte)}
+.og-portail .url{position:absolute;left:calc(128*var(--u));bottom:calc(40*var(--u));font:calc(24*var(--u)) "JetBrains Mono",monospace;color:var(--rouge)}
+.og-portail .apps{position:absolute;left:calc(690*var(--u));top:calc(64*var(--u));width:calc(460*var(--u));display:grid;gap:calc(16*var(--u))}
+.og-portail .app{position:relative;background:var(--carte);border:calc(1.5*var(--u)) solid #6a5f4c;border-left:calc(9*var(--u)) solid var(--c);
+  padding:calc(14*var(--u)) calc(20*var(--u)) calc(14*var(--u)) calc(22*var(--u));display:flex;align-items:center;gap:calc(18*var(--u))}
+.og-portail .app svg{flex:none;width:calc(38*var(--u));height:calc(38*var(--u));stroke:var(--c)}
+.og-portail .app b{display:block;font:400 calc(26*var(--u))/1.55 "Playwrite FR Moderne",cursive}
+.og-portail .app span{display:block;margin-top:calc(2*var(--u));font-size:calc(17*var(--u));color:var(--doux)}
+.og-portail .app i{position:absolute;right:calc(16*var(--u));top:calc(12*var(--u));font:700 normal calc(14*var(--u)) "Atkinson Hyperlegible";color:var(--rouge)}
+</style></head><body>
+<div class="og-portail">
+  <div class="marge"></div>
+  <div class="tete">
+    <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0f4d3f"/><path d="M18 12h21l9 9v31H18z" fill="#f8f4ea"/><path d="M39 12v10h9" fill="#dfe9df"/><path d="M25 31h16M25 38h11" fill="none" stroke="#0f4d3f" stroke-linecap="round" stroke-width="3"/><path d="m43 29 1.8 4.1 4.2 1.8-4.2 1.8L43 41l-1.8-4.3-4.2-1.8 4.2-1.8z" fill="#e5a94b"/></svg>
+    <div class="marque">BUT Info <small>· IUT d'Orsay</small></div>
+  </div>
+  <div class="cartouche">
+    <h1>Les outils<br>de la promo</h1>
+    <div class="sous">BUT Informatique — IUT d'Orsay</div>
+  </div>
+  <div class="texte">Fiches, quiz, groupes de révision, messagerie chiffrée, emploi du temps : une seule connexion.</div>
+  <div class="url">fiches-but-info.fr</div>
+  <div class="apps">
+    <div class="app" style="--c:#a8c1dc"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/></svg><div><b>Fiches de révision</b><span>66 fiches · 11 modules</span></div><i>démo</i></div>
+    <div class="app" style="--c:#9cc2e8"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><div><b>Quiz de révision</b><span>S'interroger, pas relire</span></div></div>
+    <div class="app" style="--c:#a6dec5"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14c3 0 6 1.6 6 5"/></svg><div><b>Groupes de révision</b><span>Réviser à plusieurs</span></div></div>
+    <div class="app" style="--c:#9cdde8"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><div><b>Emploi du temps</b><span>Tes cours, tes séances</span></div></div>
+  </div>
+</div>
+</body></html>

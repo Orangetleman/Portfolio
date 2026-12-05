@@ -1,0 +1,917 @@
+{
+  "_lisez_moi": "Contenu de la V1, lu par le site Astro. Même structure que le modèle (docs/modele-donnees.md), aplatie pour être éditable à la main. Les champs « A_ECRIRE » sont à remplir par toi.",
+  "moi": {
+    "prenom": "Christophe",
+    "nom": "De Almeida",
+    "titre": "Étudiant en BUT informatique, IUT d'Orsay",
+    "ville": "Orsay",
+    "bio": "A_ECRIRE (facultatif) : deux lignes factuelles au plus, pas de slogan.",
+    "photo": "A_FOURNIR",
+    "disponibilite": "Ouvert aux stages et alternances",
+    "liens": [
+      {
+        "type": "email",
+        "url": "mailto:christophe33.de.almeida@gmail.com",
+        "_note": "affiché sur la page Contact ; l'adresse est assemblée par un script côté navigateur pour limiter la collecte par les robots"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/Orangetleman"
+      },
+      {
+        "type": "linkedin",
+        "url": "https://www.linkedin.com/in/christophe-de-almeida-639765325/"
+      }
+    ]
+  },
+  "personnes": [
+    {
+      "id": "eva",
+      "prenom": "Eva",
+      "liens": [],
+      "nom": "Perles"
+    },
+    {
+      "id": "louis-vandevoorde",
+      "prenom": "Louis",
+      "liens": [],
+      "nom": "Vandevoorde"
+    },
+    {
+      "id": "augustin-louis",
+      "prenom": "Augustin",
+      "liens": [],
+      "nom": "Louis"
+    },
+    {
+      "id": "emka",
+      "prenom": "Emka",
+      "liens": []
+    },
+    {
+      "id": "romain",
+      "prenom": "Romain",
+      "liens": []
+    },
+    {
+      "id": "gabriel-widuch-maestre",
+      "prenom": "Gabriel",
+      "nom": "Widuch Maestre",
+      "liens": []
+    },
+    {
+      "id": "adam-badr",
+      "prenom": "Adam",
+      "nom": "Badr",
+      "liens": []
+    }
+  ],
+  "organisations": [
+    {
+      "id": "iut-orsay",
+      "nom": "IUT d'Orsay, Université Paris-Saclay",
+      "ville": "Orsay",
+      "pays": "France"
+    },
+    {
+      "id": "chevreul-lestonnac",
+      "nom": "Groupe scolaire Chevreul Lestonnac",
+      "ville": null,
+      "pays": "France"
+    },
+    {
+      "id": "bourke-and-co",
+      "nom": "Bourke and Co",
+      "ville": "Galway",
+      "pays": "Irlande"
+    }
+  ],
+  "experiences": [
+    {
+      "slug": "but-informatique",
+      "type": "formation",
+      "intitule": "BUT informatique",
+      "organisation": "iut-orsay",
+      "debut": "2026-09",
+      "fin": null
+    },
+    {
+      "slug": "baccalaureat",
+      "type": "formation",
+      "intitule": "Baccalauréat général, spécialité NSI",
+      "organisation": "chevreul-lestonnac",
+      "debut": "2023-09",
+      "fin": "2026-06"
+    },
+    {
+      "slug": "anglais-b2",
+      "type": "certification",
+      "intitule": "Anglais B2",
+      "organisation": "chevreul-lestonnac",
+      "debut": "2026-06",
+      "fin": "2026-06"
+    },
+    {
+      "slug": "stage-galway",
+      "type": "stage",
+      "intitule": "Stagiaire, programme Erasmus+",
+      "organisation": "bourke-and-co",
+      "debut": "2024-06",
+      "fin": "2024-06",
+      "accroche": "Trois semaines en entreprise en Irlande : premier contact avec le monde du travail, en anglais."
+    }
+  ],
+  "categories_tags": [
+    "langage",
+    "techno",
+    "theme",
+    "evenement"
+  ],
+  "tags": [
+    {
+      "slug": "python",
+      "libelle": "Python",
+      "categorie": "langage"
+    },
+    {
+      "slug": "javascript",
+      "libelle": "JavaScript",
+      "categorie": "langage"
+    },
+    {
+      "slug": "typescript",
+      "libelle": "TypeScript",
+      "categorie": "langage"
+    },
+    {
+      "slug": "html-css",
+      "libelle": "HTML et CSS",
+      "categorie": "langage"
+    },
+    {
+      "slug": "sql",
+      "libelle": "SQL",
+      "categorie": "langage"
+    },
+    {
+      "slug": "supabase",
+      "libelle": "Supabase",
+      "categorie": "techno"
+    },
+    {
+      "slug": "cloudflare",
+      "libelle": "Cloudflare",
+      "categorie": "techno"
+    },
+    {
+      "slug": "webauthn",
+      "libelle": "Passkeys (WebAuthn)",
+      "categorie": "techno"
+    },
+    {
+      "slug": "pwa",
+      "libelle": "PWA",
+      "categorie": "techno"
+    },
+    {
+      "slug": "vite",
+      "libelle": "Vite",
+      "categorie": "techno"
+    },
+    {
+      "slug": "flet",
+      "libelle": "Flet",
+      "categorie": "techno"
+    },
+    {
+      "slug": "pyxel",
+      "libelle": "Pyxel",
+      "categorie": "techno"
+    },
+    {
+      "slug": "jeu",
+      "libelle": "Jeu vidéo",
+      "categorie": "theme"
+    },
+    {
+      "slug": "revision",
+      "libelle": "Outil de révision",
+      "categorie": "theme"
+    },
+    {
+      "slug": "graphes",
+      "libelle": "Graphes",
+      "categorie": "theme"
+    },
+    {
+      "slug": "roblox",
+      "libelle": "Roblox",
+      "categorie": "theme"
+    },
+    {
+      "slug": "trophee-nsi",
+      "libelle": "Trophées NSI",
+      "categorie": "evenement"
+    },
+    {
+      "slug": "pygame",
+      "libelle": "Pygame",
+      "categorie": "techno"
+    },
+    {
+      "slug": "web-crypto",
+      "libelle": "Web Crypto",
+      "categorie": "techno"
+    },
+    {
+      "slug": "nodejs",
+      "libelle": "Node.js",
+      "categorie": "techno"
+    },
+    {
+      "slug": "discord-js",
+      "libelle": "discord.js",
+      "categorie": "techno"
+    },
+    {
+      "slug": "express",
+      "libelle": "Express",
+      "categorie": "techno"
+    }
+  ],
+  "groupes": [
+    {
+      "slug": "iut-orsay",
+      "titre": "BUT informatique",
+      "type": "formation",
+      "organisation": "iut-orsay",
+      "debut": "2026-09",
+      "fin": null,
+      "parent": null
+    },
+    {
+      "slug": "lycee",
+      "titre": "Lycée Chevreul Lestonnac",
+      "type": "etablissement",
+      "organisation": "chevreul-lestonnac",
+      "debut": "2023-09",
+      "fin": "2026-06",
+      "parent": null
+    },
+    {
+      "slug": "nsi-premiere",
+      "titre": "NSI, première",
+      "type": "formation",
+      "debut": "2024-09",
+      "fin": "2025-06",
+      "parent": "lycee"
+    },
+    {
+      "slug": "nsi-terminale",
+      "titre": "NSI, terminale",
+      "type": "formation",
+      "debut": "2025-09",
+      "fin": "2026-06",
+      "parent": "lycee"
+    },
+    {
+      "slug": "trophees-nsi",
+      "titre": "Trophées NSI",
+      "type": "evenement",
+      "parent": "lycee",
+      "regles": [
+        {
+          "champ": "tag",
+          "operateur": "=",
+          "valeur": "trophee-nsi"
+        }
+      ],
+      "accroche": "Le concours national des lycéens en spécialité NSI. Deux participations, deux jeux."
+    },
+    {
+      "slug": "jeux",
+      "titre": "Jeux",
+      "type": "collection",
+      "parent": null,
+      "regles": [
+        {
+          "champ": "tag",
+          "operateur": "=",
+          "valeur": "jeu"
+        }
+      ]
+    }
+  ],
+  "projets": [
+    {
+      "slug": "portail-but-info",
+      "titre": "Portail BUT Info",
+      "accroche": "Une plateforme de révision pour la promo de BUT info : plusieurs applications sous une seule connexion, et d'autres développeurs qui y branchent leurs propres outils.",
+      "debut": "2026-09",
+      "fin": null,
+      "statut": "en_cours",
+      "mise_en_avant": "vitrine",
+      "couleur": "#3fc79a",
+      "integrable": true,
+      "capture_auto": true,
+      "groupes": [
+        "iut-orsay"
+      ],
+      "tags": [
+        "python",
+        "javascript",
+        "html-css",
+        "sql",
+        "supabase",
+        "cloudflare",
+        "webauthn",
+        "web-crypto",
+        "revision"
+      ],
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "Conception et développement"
+        }
+      ],
+      "liens": [
+        {
+          "type": "site",
+          "url": "https://fiches-but-info.fr"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Portail-but-info-showroom",
+          "libelle": "Dépôt vitrine"
+        }
+      ],
+      "resultats": [],
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Les applications",
+          "contenu": "Fiches de révision A5 classées par semestre et module (recherche, thème clair ou sombre, version livret à plier en carnet). Quiz sur les fiches, qu'on met en pause et qu'on reprend sur un autre appareil. Groupes de révision avec discussion en direct et séances planifiées. Messagerie privée chiffrée de bout en bout. Emploi du temps synchronisé depuis des calendriers ICS. Notifications push."
+        },
+        {
+          "type": "texte",
+          "titre": "La chaîne de fiches",
+          "contenu": "Le cœur du projet : chaque fiche est écrite en HTML sémantique, puis Chrome sans interface la rend en PDF A5, et un script réordonne les pages pour l'impression en carnet. Le site est généré à partir des mêmes sources, sans framework."
+        },
+        {
+          "type": "texte",
+          "titre": "Ouvert aux autres développeurs",
+          "contenu": "Chaque outil reste dans le dépôt de son auteur. Le portail lui prête un sous-domaine, la session commune (GET /api/moi, sans secret à garder) et un vocabulaire commun : un index JSON par outil, rattaché au code de module et au numéro de fiche. Ajouter un outil, c'est ajouter une entrée dans apps.json."
+        },
+        {
+          "type": "texte",
+          "titre": "Architecture",
+          "contenu": "Cloudflare Pages pour le site et l'API (Functions), Supabase / PostgreSQL avec des droits posés ligne par ligne (Row Level Security), chiffrement des messages dans le navigateur (Web Crypto), passkeys (WebAuthn), Web Push."
+        },
+        {
+          "type": "texte",
+          "titre": "Comment c'est testé",
+          "contenu": "Un banc d'essai rejoue les migrations, les routes et les pages pour de vrai ; chaque essai a un témoin cassé exprès qui doit échouer."
+        }
+      ],
+      "_note": "Un seul projet : le dépôt public Portail-but-info-showroom est la vitrine, le projet complet vit dans le dépôt privé fiches-but-informatique. Pas de groupe dédié pour l'instant.",
+      "apercu": "portail-but-info"
+    },
+    {
+      "slug": "industrialist-calculator",
+      "titre": "Industrialist calculator",
+      "accroche": "Un planificateur de production pour le jeu Roblox Industrialist : chaînes complètes, nombre de machines, énergie, selon ta recherche.",
+      "debut": "2026-10",
+      "fin": null,
+      "statut": "en_cours",
+      "mise_en_avant": "vitrine",
+      "couleur": "#ff7a2e",
+      "integrable": true,
+      "capture_auto": false,
+      "groupes": [],
+      "tags": [
+        "typescript",
+        "vite",
+        "roblox"
+      ],
+      "relations": [
+        {
+          "type": "ne_de",
+          "cible": "jeux-de-gestion"
+        }
+      ],
+      "liens": [
+        {
+          "type": "site",
+          "url": "https://industrialist.myprisme.fr"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Industrialist-calculator"
+        }
+      ],
+      "apercu": "industrialist-calculator",
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "Conception et développement"
+        }
+      ],
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Le calcul",
+          "contenu": "Un objet et une quantité ; le calcul n'utilise que ce qui est débloqué et propose un plan de pose. Données du wiki Industrialist (CC BY-SA)."
+        }
+      ]
+    },
+    {
+      "slug": "graphe-philosophie",
+      "titre": "Graphe Philosophie",
+      "accroche": "Réviser le bac de philo en naviguant dans un graphe : notions, auteurs et concepts reliés, quiz à répétition espacée.",
+      "debut": "2026-04",
+      "fin": null,
+      "statut": "en_cours",
+      "mise_en_avant": "vitrine",
+      "couleur": "#e0a25a",
+      "integrable": true,
+      "capture_auto": true,
+      "groupes": [],
+      "tags": [
+        "javascript",
+        "html-css",
+        "pwa",
+        "supabase",
+        "python",
+        "revision"
+      ],
+      "liens": [
+        {
+          "type": "site",
+          "url": "https://philo.myprisme.fr"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Philosophie-web-page"
+        }
+      ],
+      "resultats": [
+        {
+          "libelle": "notions du programme",
+          "valeur": "17"
+        },
+        {
+          "libelle": "fiches d'auteurs",
+          "valeur": "84"
+        },
+        {
+          "libelle": "concepts au glossaire",
+          "valeur": "172"
+        }
+      ],
+      "apercu": "graphe-philosophie",
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "Conception, contenu et développement"
+        }
+      ],
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Les notions",
+          "contenu": "Définitions, textes clés, plans de dissertation, exemples. Les liens entre notions disent si elles s'opposent, se prolongent ou se répondent."
+        },
+        {
+          "type": "texte",
+          "titre": "Le quiz",
+          "contenu": "Répétition espacée (système de Leitner), progression, séries."
+        },
+        {
+          "type": "texte",
+          "titre": "Hors ligne",
+          "contenu": "Installable comme une appli. Un compte facultatif synchronise la progression."
+        },
+        {
+          "type": "texte",
+          "titre": "Les contributions",
+          "contenu": "Les visiteurs proposent des corrections, triées avec un outil Python local."
+        }
+      ]
+    },
+    {
+      "slug": "myprism",
+      "titre": "MyPrism",
+      "accroche": "Un bot Discord et son interface web pour les personnes ayant un TDI : choisir quel alter parle, puis écrire normalement ; le bot republie le message sous son nom et son avatar.",
+      "debut": "2026-10",
+      "fin": null,
+      "statut": "en_cours",
+      "mise_en_avant": "liste",
+      "couleur": "#8b93f0",
+      "integrable": false,
+      "groupes": [],
+      "tags": [
+        "javascript",
+        "nodejs",
+        "discord-js",
+        "express"
+      ],
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "Conception et développement"
+        }
+      ],
+      "liens": [],
+      "apercu": "myprism",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Le relais",
+          "contenu": "Le message écrit dans le salon réapparaît en moins d'une seconde sous l'identité de l'alter actif : pièces jointes, réponses, fils et mentions compris. L'original n'est supprimé qu'une fois la copie publiée, donc aucun message ne se perd."
+        },
+        {
+          "type": "texte",
+          "titre": "Choisir qui parle",
+          "contenu": "Trois chemins vers le même état : la commande /alter avec autocomplétion, un panneau Discord (favoris, récents, liste complète) et l'interface web. Recherche tolérante aux fautes, pensée pour plus de cent alters."
+        },
+        {
+          "type": "texte",
+          "titre": "Plusieurs systèmes",
+          "contenu": "Chaque compte n'agit que sur son propre système, vérifié côté serveur. Connexion sans mot de passe par code à usage unique, limites anti-abus."
+        },
+        {
+          "type": "texte",
+          "titre": "Tests",
+          "contenu": "Une vingtaine de fichiers de tests, dont plusieurs dédiés à l'isolation entre systèmes."
+        }
+      ]
+    },
+    {
+      "slug": "leafy-life",
+      "titre": "Leafy Life",
+      "accroche": "Un jeu éducatif sur la biodiversité : explorer des biomes, gérer ses ressources, faire grandir ses Leafs. Écrit en Python avec Flet, une bibliothèque faite pour des interfaces, pas pour des jeux.",
+      "debut": "2025-12",
+      "fin": "2026-03",
+      "statut": "termine",
+      "mise_en_avant": "liste",
+      "groupes": [
+        "nsi-terminale"
+      ],
+      "tags": [
+        "python",
+        "flet",
+        "jeu",
+        "trophee-nsi"
+      ],
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "Développeur : main.py, leafsHome, shopHome, inventoryHome, datacenter et style ; une grande partie de la première version en JavaScript"
+        },
+        {
+          "personne": "eva",
+          "role": "Cheffe de projet et développeuse : planetHome, datacenter, intégration des images et des sons, scénario"
+        },
+        {
+          "personne": "louis-vandevoorde",
+          "role": "Musique"
+        },
+        {
+          "personne": "augustin-louis",
+          "role": "Scénario et graphisme"
+        },
+        {
+          "personne": "emka",
+          "role": "Graphisme"
+        },
+        {
+          "personne": "romain",
+          "role": "Aspect éducatif"
+        }
+      ],
+      "relations": [
+        {
+          "type": "suite_de",
+          "cible": "bobs"
+        }
+      ],
+      "liens": [
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Leafy_life"
+        }
+      ],
+      "resultats": [
+        {
+          "libelle": "Trophées NSI 2025/2026, thème « Nature et informatique »",
+          "valeur": "A_ECRIRE (résultat obtenu)"
+        }
+      ],
+      "sous_titre": "Echoes of the Pond",
+      "plateforme": "Jeu PC (Windows, lancement par PLAY.bat)",
+      "integrable": false,
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Le principe",
+          "contenu": "Le joueur fait grandir ses Leafs, gère l'O2 et le CO2 de sa planète et apprend la biodiversité en jouant, sans cours à lire."
+        },
+        {
+          "type": "texte",
+          "titre": "Du web à Python",
+          "contenu": "Une première version en JavaScript, HTML et CSS, puis, en février, la découverte que les langages web ne sont pas autorisés comme cœur de projet aux Trophées. Fin février, tout passe en Python avec Flet, choisi parce que c'était le plus proche du web : global.css devient style.py, le dossier data devient datacenter.py, les écrans deviennent des modules."
+        },
+        {
+          "type": "texte",
+          "titre": "Les données",
+          "contenu": "Pas de SQL : des dictionnaires imbriqués dans datacenter.py gèrent les récompenses, les biomes, les dialogues et le placement des objets selon la taille de la fenêtre."
+        },
+        {
+          "type": "texte",
+          "titre": "Ce qui résiste",
+          "contenu": "L'asynchronisme de Flet : certains dialogues ne se redessinent pas tout de suite. Le contournement, forcer un nouveau rendu en redimensionnant la fenêtre, est documenté dans le README."
+        }
+      ],
+      "journal": [
+        {
+          "date": "2025-12",
+          "texte": "Concept et première version en JavaScript"
+        },
+        {
+          "date": "2026-02",
+          "texte": "Musiques originales ; les langages web ne sont pas autorisés"
+        },
+        {
+          "date": "2026-02",
+          "texte": "Passage à Python et Flet"
+        },
+        {
+          "date": "2026-03",
+          "texte": "Graphismes finaux, scénario, tests, dépôt"
+        }
+      ],
+      "apercu": "leafy-life",
+      "couleur": "#8fd45f"
+    },
+    {
+      "slug": "bobs",
+      "titre": "Bobs",
+      "accroche": "Un jeu 2D à quatre joueurs en deux équipes : prendre le plus de territoire avant la fin du chrono.",
+      "debut": "2024-12",
+      "fin": "2025-03",
+      "statut": "termine",
+      "mise_en_avant": "liste",
+      "groupes": [
+        "nsi-premiere"
+      ],
+      "tags": [
+        "python",
+        "pyxel",
+        "jeu",
+        "trophee-nsi"
+      ],
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "Déplacement des personnages et obstacles"
+        },
+        {
+          "personne": "eva",
+          "role": "Gestion du projet, tirs, affichage, design du terrain"
+        },
+        {
+          "personne": "gabriel-widuch-maestre",
+          "role": "Chrono et objets spéciaux"
+        },
+        {
+          "personne": "adam-badr",
+          "role": "Pages de début et de fin, design des personnages"
+        }
+      ],
+      "liens": [
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Bobs-game"
+        }
+      ],
+      "resultats": [
+        {
+          "libelle": "heures de travail",
+          "valeur": "25"
+        },
+        {
+          "libelle": "jours",
+          "valeur": "5"
+        }
+      ],
+      "apercu": "bobs",
+      "couleur": "#ac8ff0",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Le thème",
+          "contenu": "Thème « Arts et informatique » : les quatre personnages sont une palette, un clap de cinéma, un temple et une note de musique, et chaque équipe colore le terrain."
+        },
+        {
+          "type": "texte",
+          "titre": "Ce qui manque",
+          "contenu": "Le cœur du jeu est terminé ; les objets et pouvoirs spéciaux n'ont pas eu le temps d'entrer."
+        }
+      ]
+    },
+    {
+      "slug": "piou",
+      "titre": "Piou",
+      "accroche": "Un jeu web : récolter toutes les miettes de pain en évitant les meubles, les pièges et les méchants. Trois niveaux et un niveau bonus.",
+      "debut": "2025",
+      "fin": "2025",
+      "statut": "termine",
+      "mise_en_avant": "archive",
+      "groupes": [
+        "nsi-premiere"
+      ],
+      "tags": [
+        "html-css",
+        "javascript",
+        "jeu"
+      ],
+      "liens": [
+        {
+          "type": "site",
+          "url": "https://piou-nine.vercel.app"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/PIOU"
+        }
+      ],
+      "apercu": "piou",
+      "couleur": "#5aa9ff",
+      "integrable": true,
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "A_ECRIRE"
+        }
+      ]
+    },
+    {
+      "slug": "jeu-simon",
+      "titre": "Simon",
+      "accroche": "Le jeu de mémoire : une suite de couleurs qui s'allonge à chaque tour, en mode infini ou limité.",
+      "debut": "2025-11",
+      "fin": "2025-11",
+      "statut": "termine",
+      "mise_en_avant": "archive",
+      "groupes": [
+        "nsi-terminale"
+      ],
+      "tags": [
+        "python",
+        "pygame",
+        "jeu"
+      ],
+      "liens": [
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Jeu-Simon-Python"
+        }
+      ],
+      "apercu": "jeu-simon",
+      "couleur": "#ffd23f",
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "Pages d'accueil et de fin, tests (assert), mode infini"
+        },
+        {
+          "personne": "eva",
+          "role": "Version console, mode limité, rapport"
+        }
+      ],
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Tests",
+          "contenu": "Tests unitaires et tests d'intégration, dans deux fichiers à part."
+        },
+        {
+          "type": "texte",
+          "titre": "Organisation",
+          "contenu": "Cinq soirs, du 2 au 6 novembre 2025, avec un planning partagé et GitHub pour s'échanger le code."
+        }
+      ]
+    },
+    {
+      "slug": "sudoku-graphes",
+      "titre": "Sudoku et graphes",
+      "accroche": "Résoudre une grille de sudoku en la voyant comme un problème de coloration de graphe.",
+      "debut": "2026-05",
+      "fin": "2026-05",
+      "statut": "termine",
+      "mise_en_avant": "archive",
+      "groupes": [
+        "nsi-terminale"
+      ],
+      "tags": [
+        "python",
+        "graphes"
+      ],
+      "liens": [
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Projet-sudoku-graphes"
+        }
+      ],
+      "apercu": "sudoku-graphes",
+      "couleur": "#7fc4e8",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Le principe",
+          "contenu": "Chaque case est un sommet, relié aux cases de sa ligne, de sa colonne et de sa région. Résoudre la grille revient à colorier le graphe avec 9 couleurs, une par chiffre."
+        }
+      ],
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "A_ECRIRE"
+        }
+      ]
+    },
+    {
+      "slug": "projets-premiere",
+      "titre": "Exercices de première NSI",
+      "accroche": "Les exercices de l'année : suite de Conway, nombres pseudo-aléatoires et Monte-Carlo, lancer de dés, sudoku.",
+      "debut": "2024-09",
+      "fin": "2025-06",
+      "statut": "termine",
+      "mise_en_avant": "archive",
+      "groupes": [
+        "nsi-premiere"
+      ],
+      "tags": [
+        "python"
+      ],
+      "liens": [
+        {
+          "type": "github",
+          "url": "https://github.com/Orangetleman/Projets-lyc-e-premi-re"
+        }
+      ],
+      "apercu": "projets-premiere",
+      "couleur": "#a3a9c4",
+      "participants": [
+        {
+          "personne": "moi",
+          "role": "A_ECRIRE"
+        }
+      ]
+    }
+  ],
+  "passions": [
+    {
+      "slug": "jeux-de-gestion",
+      "titre": "Jeux de gestion",
+      "accroche": "A_ECRIRE : ce qui te plaît dans l'optimisation d'une usine ou d'une économie.",
+      "blocs": [
+        {
+          "type": "en_ce_moment",
+          "contenu": {
+            "titre": "Industrialist (Roblox)",
+            "texte": "A_ECRIRE"
+          }
+        },
+        {
+          "type": "collection",
+          "titre": "Ceux qui m'ont marqué",
+          "elements": []
+        }
+      ]
+    },
+    {
+      "slug": "photographie",
+      "titre": "Photographie",
+      "accroche": "A_ECRIRE : ce que tu photographies, avec quoi, depuis quand.",
+      "blocs": [
+        {
+          "type": "galerie",
+          "titre": "Sélection",
+          "elements": []
+        },
+        {
+          "type": "texte",
+          "titre": "Mon matériel",
+          "contenu": "A_ECRIRE"
+        }
+      ]
+    }
+  ],
+  "onglets": [
+    "accueil",
+    "projets",
+    "parcours",
+    "passions",
+    "contact"
+  ]
+}

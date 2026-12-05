@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Pas un site : aucune image d'aperçu publiée. Visuel de référence composé avec les ressources du jeu (décor du lac, Froggy, couleurs de style.py) -->
+<style>
+html,body{margin:0}
+.og-leafy{--u:1px;--vert:#1abd35;--carte:#1a1a1a;
+  position:relative;width:calc(1200*var(--u));aspect-ratio:1200/630;overflow:hidden;color:#fff;font-family:Roboto,"Segoe UI",system-ui,sans-serif;
+  background:url(img/leafy-lac.webp) center/cover}
+.og-leafy .panneau{position:absolute;left:calc(56*var(--u));top:calc(318*var(--u));width:calc(560*var(--u));padding:calc(26*var(--u)) calc(30*var(--u));
+  background:var(--carte);border:calc(2*var(--u)) solid #555;border-radius:calc(14*var(--u));box-shadow:0 calc(10*var(--u)) calc(30*var(--u)) #0009}
+.og-leafy .titre{display:flex;align-items:center;gap:calc(16*var(--u))}
+.og-leafy .titre img{width:calc(64*var(--u));height:calc(64*var(--u))}
+.og-leafy h1{margin:0;font-family:inherit;font-weight:800;font-size:calc(58*var(--u));line-height:1;color:var(--vert);letter-spacing:-.01em}
+.og-leafy .sous{margin-top:calc(6*var(--u));font-size:calc(24*var(--u));color:#a7bd8b;font-style:italic}
+.og-leafy p{margin:calc(16*var(--u)) 0 0;font-size:calc(21*var(--u));line-height:1.45;color:#ddd}
+.og-leafy .badges{margin-top:calc(16*var(--u));display:flex;gap:calc(8*var(--u))}
+.og-leafy .badges span{background:#2a2a3e;border:calc(1*var(--u)) solid #555;border-radius:calc(8*var(--u));padding:calc(5*var(--u)) calc(11*var(--u));font-size:calc(16*var(--u));color:#ccc}
+.og-leafy .froggy{position:absolute;left:calc(740*var(--u));top:calc(330*var(--u));width:calc(220*var(--u))}
+.og-leafy .fiche{position:absolute;left:calc(950*var(--u));top:calc(350*var(--u));width:calc(200*var(--u));box-sizing:border-box;padding:calc(14*var(--u));background:var(--carte);
+  border:calc(2*var(--u)) solid #555;border-radius:calc(12*var(--u));box-shadow:0 calc(6*var(--u)) calc(20*var(--u)) #0009}
+.og-leafy .fiche b{display:block;font-size:calc(22*var(--u))}
+.og-leafy .fiche small{display:block;font-size:calc(14*var(--u));color:#999;margin-bottom:calc(8*var(--u))}
+.og-leafy .jauge{height:calc(10*var(--u));background:#4e4e4e;border-radius:99px;margin-top:calc(8*var(--u));overflow:hidden}
+.og-leafy .jauge i{display:block;height:100%;width:var(--v);background:var(--c);border-radius:99px}
+</style></head><body>
+<div class="og-leafy">
+  <div class="panneau">
+    <div class="titre"><img src="img/leafy-feuille.webp" alt=""><div><h1>Leafy Life</h1><div class="sous">Echoes of the Pond</div></div></div>
+    <p>Explorer des biomes, gérer ses ressources, protéger la biodiversité.</p>
+    <div class="badges"><span>Jeu PC</span><span>Python · Flet</span><span>Trophées NSI 2026</span></div>
+  </div>
+  <img class="froggy" src="img/leafy-froggy.webp" alt="">
+  <div class="fiche"><b>Froggy</b><small>Leaf</small>
+    <div class="jauge" style="--c:#92b368;--v:80%"><i></i></div>
+    <div class="jauge" style="--c:#f2c14e;--v:55%"><i></i></div>
+    <div class="jauge" style="--c:#4b86b4;--v:68%"><i></i></div>
+  </div>
+</div>
+</body></html>

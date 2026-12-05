@@ -1,0 +1,24 @@
+---
+import { apercu } from '../lib/apercus';
+import { essai } from '../lib/contenu';
+
+interface Props {
+  p: any;
+  /** lien qui couvre l'aperçu (listes) */
+  href?: string;
+  /** bouton « Essayer » : lien vers la fiche (listes) ou bouton qui ouvre le site (fiche) */
+  essayer?: 'lien' | 'bouton';
+  classe?: string;
+}
+const { p, href, essayer, classe } = Astro.props;
+const html = apercu(p.apercu) ?? '';
+const url = essai(p);
+---
+<div class:list={['ap', classe]} style={`--c:${p.couleur ?? 'var(--accent)'}`} transition:name={`apercu-${p.slug}`}>
+  <Fragment set:html={html} />
+  {href && <a class="couvre" href={href} aria-label={p.titre} tabindex="-1"></a>}
+  {url && essayer === 'lien' && <a class="ess" href={`/projets/${p.slug}?essai`}>Essayer</a>}
+  {url && essayer === 'bouton' && (p.integrable
+    ? <button class="ess" type="button" data-essai={url}>Essayer</button>
+    : <a class="ess" href={url} target="_blank" rel="noopener">Essayer</a>)}
+</div>

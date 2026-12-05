@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import { experiences, organisations, groupes, projets, date } from '../lib/contenu';
+
+const org = (id?: string) => organisations.find((o) => o.id === id);
+const orgDuGroupe = (slug: string): string | undefined => {
+  const g = groupes.find((x) => x.slug === slug);
+  if (!g) return;
+  return g.organisation ?? (g.parent ? orgDuGroupe(g.parent) : undefined);
+};
+const an = (iso?: string | null) => (iso ?? '').slice(0, 4);
+const quand = (debut: string, fin: string | null) => {
+  if (debut === fin) return date(debut);
+  if (!fin) return `${an(debut)} → auj.`;
+  return an(debut) === an(fin) ? an(debut) : `${an(debut)} – ${an(fin)}`;
+};
+
+type Ligne = { tri: string; quand: string; titre: string; sous?: string; texte?: string; actuel: boolean; projets: any[] };
+const lignes: Ligne[] = experiences.map((e) => ({
+  tri: e.debut,
+  quand: quand(e.debut, e.fin),
+  titre: e.intitule,
+  sous: org(e.organisation)?.nom + (e.type === 'stage' ? `, ${org(e.organisation)?.ville} (${org(e.organisation)?.pays})` : ''),
+  texte: e.accroche,
+  actuel: !e.fin,
+  projets: e.type === 'formation'
+    ? projets.filter((p) => !(p.tags ?? []).includes('trophee-nsi') && (p.groupes ?? []).some((g: string) => orgDuGroupe(g) === e.organisation))
+    : [],
+}));
+// Chaque participation aux Trophées NSI est une étape à part.
+for (const p of projets.filter((x) => (x.tags ?? []).includes('trophee-nsi'))) {
+  lignes.push({ tri: p.fin ?? p.debut, quand: an(p.fin ?? p.debut), titre: 'Trophées NSI', sous: p.titre, actuel: false, projets: [p] });
+}
+lignes.sort((a, b) => b.tri.localeCompare(a.tri));
+---
+<Base titre="Parcours" onglet="parcours">
+  <div class="page">
+    <div class="vh"><h1>Parcours</h1></div>
+    <ol class="tl">
+      {lignes.map((l, i) => (
+        <li class:list={['st', { k: l.actuel }]} style={`--i:${i}`}>
+          <span class="y">{l.quand}</span>
+          <span class="p"><i></i></span>
+          <div class="t">
+            <h2>{l.titre}</h2>
+            {l.sous && <span>{l.sous}</span>}
+            {l.texte && <span>{l.texte}</span>}
+            {l.projets.length > 0 && (
+              <div class="projs">{l.projets.map((p) => <a href={`/projets/${p.slug}`}>{p.titre}</a>)}</div>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>

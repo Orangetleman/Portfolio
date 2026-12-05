@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import Projet from '../components/Projet.astro';
+import { moi, projets, enCours, rempli, date, lien } from '../lib/contenu';
+
+const actuels = projets.filter(enCours);
+
+// Activité : derniers envois sur GitHub, lus au moment du build. Si l'API ne répond pas, la section disparaît.
+type Envoi = { quand: string; titre: string; href: string; depot: string };
+let activite: Envoi[] = [];
+try {
+  const rep = await fetch('https://api.github.com/users/Orangetleman/repos?sort=pushed&per_page=30', {
+    headers: { 'User-Agent': 'portfolio-myprisme-build', Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (rep.ok) {
+    const depots: any[] = await rep.json();
+    for (const d of depots) {
+      const p = projets.find((x) => (x.liens ?? []).some((l: any) => l.type === 'github' && l.url.toLowerCase() === d.html_url.toLowerCase()));
+      if (p) activite.push({ quand: d.pushed_at, titre: p.titre, href: `/projets/${p.slug}`, depot: d.name });
+    }
+    activite = activite.slice(0, 6);
+  }
+} catch {}
+const jour = (iso: string) => {
+  const [a, m, j] = iso.slice(0, 10).split('-');
+  return `${Number(j)} ${date(`${a}-${m}`)}`;
+};
+const initiales = `${moi.prenom[0]}${moi.nom.split(' ').map((s: string) => s[0]).join('')}`.slice(0, 2);
+const github = lien(moi, 'github');
+---
+<Base onglet="accueil">
+  <div class="page">
+    <section class="idn st">
+      <div class="av">{rempli(moi.photo) ? <img src={moi.photo} alt="" /> : initiales}</div>
+      <div>
+        <h1>{moi.prenom} {moi.nom}</h1>
+        <p class="r">{moi.titre}</p>
+        {rempli(moi.bio) && <p class="r">{moi.bio}</p>}
+        <div class="pils">
+          <a class="pil dispo" href="/contact">{moi.disponibilite}</a>
+          <span class="pil">{moi.ville}</span>
+          {github && <a class="pil" href={github}>GitHub</a>}
+        </div>
+      </div>
+    </section>
+
+    {actuels.length > 0 && (
+      <section>
+        <p class="lbl">En ce moment</p>
+        <div class="cartes">
+          {actuels.map((p, i) => <Projet p={p} forme="carte" i={i + 1} />)}
+        </div>
+      </section>
+    )}
+
+    {activite.length > 0 && (
+      <section style="margin-top:56px">
+        <p class="lbl">Activité</p>
+        <ul class="fil">
+          {activite.map((a, i) => (
+            <li class="st" style={`--i:${i + 4}`}>
+              <a href={a.href}><span class="mono">{jour(a.quand)}</span><b>{a.titre}</b><i>{a.depot}</i></a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>

@@ -1,0 +1,113 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import { cssApercus } from '../lib/apercus';
+import { moi, ORDRE_ONGLETS } from '../lib/contenu';
+
+interface Props { titre?: string; description?: string; onglet?: string }
+const { titre, description = moi.titre, onglet } = Astro.props;
+const nom = `${moi.prenom} ${moi.nom}`;
+const titrePage = titre ? `${titre} · ${nom}` : nom;
+
+const LIBELLES: Record<string, string> = {
+  accueil: 'Accueil', projets: 'Projets', parcours: 'Parcours', passions: 'Passions', contact: 'Contact',
+};
+const onglets = ORDRE_ONGLETS.map((id) => ({ id, href: id === 'accueil' ? '/' : `/${id}`, libelle: LIBELLES[id] ?? id }));
+
+// Glissement latéral entre onglets, sens donné par leur ordre (voir le script plus bas).
+const sortie = { duration: '.26s', easing: 'cubic-bezier(.4,0,1,1)', fillMode: 'both' };
+const entree = { duration: '.42s', delay: '.05s', easing: 'cubic-bezier(.2,.7,.2,1)', fillMode: 'both' };
+const glisse = {
+  forwards: { old: { name: 'vt-sort-g', ...sortie }, new: { name: 'vt-entre-d', ...entree } },
+  backwards: { old: { name: 'vt-sort-d', ...sortie }, new: { name: 'vt-entre-g', ...entree } },
+};
+---
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{titrePage}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={titrePage} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/bricolage-grotesque-500-700.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script is:inline src="/theme.js"></script>
+  <style is:global set:html={cssApercus}></style>
+  <ClientRouter />
+</head>
+<body>
+  <header class="top" transition:name="entete" transition:animate="none">
+    <a class="marque" href="/"><i></i>{nom}</a>
+    <nav class="onglets" aria-label="Sections">
+      {onglets.map((o) => (
+        <a class="onglet" href={o.href} aria-current={o.id === onglet ? 'page' : undefined}>
+          {o.libelle}
+          {o.id === onglet && <span class="ind" transition:name="ind"></span>}
+        </a>
+      ))}
+    </nav>
+    <button class="theme" type="button" aria-label="Changer de thème" title="Changer de thème">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18V3Z"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </header>
+
+  <main id="contenu" transition:name="contenu" transition:animate={glisse}>
+    <slot />
+  </main>
+
+  <footer class="pied" transition:name="pied" transition:animate="fade">
+    <span>{nom}</span>
+    <span>myprisme.fr</span>
+  </footer>
+
+  <nav class="bas" aria-label="Sections" transition:name="bas" transition:animate="none">
+    {onglets.map((o) => (
+      <a href={o.href} aria-current={o.id === onglet ? 'page' : undefined}>
+        {o.id === onglet && <span class="ind" transition:name="ind-bas"></span>}
+        {o.libelle}
+      </a>
+    ))}
+  </nav>
+
+  <script>
+    const ORDRE = ['/', '/projets', '/parcours', '/passions', '/contact'];
+    const rang = (u: URL) => ORDRE.indexOf(u.pathname.replace(/\/$/, '') || '/');
+
+    // Sens de la transition : glissement entre onglets, fondu ailleurs (ouverture d'un projet, retour, 404).
+    document.addEventListener('astro:before-preparation', (e: any) => {
+      const a = rang(e.from), b = rang(e.to);
+      e.direction = a >= 0 && b >= 0 && a !== b ? (b > a ? 'forward' : 'back') : 'fondu';
+    });
+
+    const appliquerTheme = () => {
+      const t = localStorage.getItem('theme');
+      if (t) document.documentElement.dataset.theme = t;
+      else delete document.documentElement.dataset.theme;
+    };
+    document.addEventListener('astro:after-swap', appliquerTheme);
+
+    document.addEventListener('astro:page-load', () => {
+      const bouton = document.querySelector<HTMLButtonElement>('.theme');
+      if (!bouton || bouton.dataset.pret) return;
+      bouton.dataset.pret = '1';
+      bouton.addEventListener('click', () => {
+        const html = document.documentElement;
+        const sombre = html.dataset.theme ? html.dataset.theme === 'sombre' : matchMedia('(prefers-color-scheme: dark)').matches;
+        const changer = () => {
+          localStorage.setItem('theme', sombre ? 'clair' : 'sombre');
+          appliquerTheme();
+        };
+        if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return changer();
+        html.classList.add('vt-plat');
+        document.startViewTransition(changer).finished.finally(() => html.classList.remove('vt-plat'));
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Pas un site. Référence : une image de la vidéo de présentation des Trophées NSI 2025 (references/bobs-video.png) -->
+<style>
+@font-face{font-family:"Press Start 2P";src:url(polices/press-start-2p-400.woff2)}
+html,body{margin:0}
+.og-bobs{--u:1px;--bleu:#3a5aa6;--rose:#d4176c;--sarcelle:#1b9a9e;
+  position:relative;width:calc(1200*var(--u));aspect-ratio:1200/630;overflow:hidden;color:#fff;font-family:"Press Start 2P",monospace;
+  background:url(img/bobs-jeu.webp) center/cover;image-rendering:pixelated}
+.og-bobs .panneau{position:absolute;left:calc(330*var(--u));top:calc(205*var(--u));width:calc(540*var(--u));padding:calc(30*var(--u)) calc(34*var(--u));
+  background:#0d4f52;box-shadow:0 0 0 calc(6*var(--u)) #082f31,calc(12*var(--u)) calc(12*var(--u)) 0 calc(6*var(--u)) #00000066;text-align:center}
+.og-bobs h1{margin:0;font:400 calc(78*var(--u))/1 "Press Start 2P",monospace;letter-spacing:calc(4*var(--u));
+  text-shadow:calc(6*var(--u)) calc(6*var(--u)) 0 var(--rose),calc(-6*var(--u)) calc(-6*var(--u)) 0 var(--bleu)}
+.og-bobs .equipes{display:flex;justify-content:center;gap:calc(18*var(--u));margin-top:calc(34*var(--u));font-size:calc(17*var(--u))}
+.og-bobs .equipes span{padding:calc(10*var(--u)) calc(14*var(--u))}
+.og-bobs .b{background:var(--bleu)}.og-bobs .r{background:var(--rose)}
+.og-bobs p{margin:calc(24*var(--u)) 0 0;font-size:calc(14*var(--u));line-height:1.7;color:#bfeee9}
+</style></head><body>
+<div class="og-bobs">
+  <div class="panneau">
+    <h1>BOBS</h1>
+    <div class="equipes"><span class="b">ÉQUIPE BLEUE</span><span class="r">ÉQUIPE ROUGE</span></div>
+    <p>4 JOUEURS · TERRITOIRE · CHRONO</p>
+  </div>
+</div>
+</body></html>

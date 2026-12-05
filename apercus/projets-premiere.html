@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Pas un site. Référence : l'histogramme produit par generation_aleatoire.py et les termes de la suite de Conway calculés par « Suite de conway.py » -->
+<style>
+@font-face{font-family:"JetBrains Mono";src:url(polices/jetbrains-mono-latin-400-normal.woff2)}
+html,body{margin:0}
+.og-premiere{--u:1px;position:relative;width:calc(1200*var(--u));aspect-ratio:1200/630;overflow:hidden;background:#fff;color:#111;font-family:"DejaVu Sans",Verdana,sans-serif}
+.og-premiere img{position:absolute;left:0;top:calc(-10*var(--u));width:calc(780*var(--u))}
+.og-premiere .conway{position:absolute;left:calc(790*var(--u));top:calc(60*var(--u));font:calc(28*var(--u))/1.6 "JetBrains Mono",monospace}
+.og-premiere .conway span{display:block}
+.og-premiere .conway span:nth-child(n+6){color:#1f77b4}
+.og-premiere .titre{position:absolute;left:calc(790*var(--u));bottom:calc(44*var(--u));font-size:calc(20*var(--u));color:#555}
+</style></head><body>
+<div class="og-premiere">
+  <img src="img/premiere-histogramme.webp" alt="">
+  <div class="conway"><span>1</span><span>11</span><span>21</span><span>1211</span><span>111221</span><span>312211</span><span>13112221</span><span>1113213211</span></div>
+  <div class="titre">Conway · Monte-Carlo · dés · sudoku</div>
+</div>
+</body></html>

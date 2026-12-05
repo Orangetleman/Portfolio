@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import Apercu from '../components/Apercu.astro';
+import { passions, projets, rempli } from '../lib/contenu';
+
+const nes = (slug: string) => projets.filter((p) => p.relations?.some((r: any) => r.type === 'ne_de' && r.cible === slug));
+const blocs = (x: any) => (x.blocs ?? []).filter((b: any) =>
+  (b.type === 'texte' && rempli(b.contenu)) ||
+  (b.type === 'en_ce_moment' && rempli(b.contenu?.texte)) ||
+  ((b.type === 'collection' || b.type === 'galerie') && b.elements?.length));
+---
+<Base titre="Passions" onglet="passions">
+  <div class="page">
+    <div class="vh"><h1>Passions</h1></div>
+    <div class="pas">
+      {passions.map((x, i) => (
+        <section class="st" style={`--i:${i}`}>
+          <h2>{x.titre}</h2>
+          {rempli(x.accroche) && <p class="acc">{x.accroche}</p>}
+          {blocs(x).map((b: any) => (
+            b.type === 'en_ce_moment'
+              ? <p class="acc"><b>{b.contenu.titre}</b> · {b.contenu.texte}</p>
+              : b.type === 'texte'
+                ? <p class="acc">{b.contenu}</p>
+                : <div class="tags">{b.elements.map((e: any) => <span class="tag">{e.titre ?? e}</span>)}</div>
+          ))}
+          {nes(x.slug).map((p) => (
+            <a class="ne" href={`/projets/${p.slug}`} style={`--c:${p.couleur}`}>
+              <Apercu p={p} />
+              <div><b>{p.titre}</b><span>{p.accroche}</span></div>
+            </a>
+          ))}
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>

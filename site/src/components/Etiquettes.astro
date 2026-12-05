@@ -1,0 +1,12 @@
+---
+import { etiquettes } from '../lib/contenu';
+interface Props { p: any; seulement?: 'langages' | 'outils' }
+const { p, seulement } = Astro.props;
+const { langages, outils } = etiquettes(p);
+---
+{(!seulement || seulement === 'langages') && langages.length > 0 && (
+  <div class="tags">{langages.map((t: any) => <span class="tag lg">{t.libelle}</span>)}</div>
+)}
+{(!seulement || seulement === 'outils') && outils.length > 0 && (
+  <div class="tags">{outils.map((t: any) => <span class="tag">{t.libelle}</span>)}</div>
+)}

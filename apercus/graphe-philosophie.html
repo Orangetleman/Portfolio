@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Literata";font-weight:500;src:url(polices/literata-latin-500-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:400;src:url(polices/inter-latin-400-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:500;src:url(polices/inter-latin-500-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:600;src:url(polices/inter-latin-600-normal.woff2)}
+html,body{margin:0}
+.og-philo{--u:1px;--page:#17130f;--fond:#1f1913;--fond2:#2a221a;--bord:#3a3026;--t1:#ede4d3;--t2:#d3c6b0;--t3:#a3957f;--ocre:#c8873f;
+  position:relative;width:calc(1200*var(--u));aspect-ratio:1200/630;overflow:hidden;color:var(--t1);font-family:"Inter",sans-serif;
+  background:radial-gradient(ellipse at 80% 40%,#241d16 0,var(--page) 65%)}
+.og-philo .tete{position:absolute;left:calc(72*var(--u));top:calc(52*var(--u));display:flex;align-items:center;gap:calc(14*var(--u));font:500 calc(30*var(--u)) "Literata",serif}
+.og-philo .tete svg{width:calc(46*var(--u));height:calc(46*var(--u))}
+.og-philo .tete em{font-style:normal;color:var(--ocre)}
+.og-philo h1{position:absolute;left:calc(72*var(--u));top:calc(140*var(--u));width:calc(560*var(--u));margin:0;font:500 calc(54*var(--u))/1.14 "Literata",serif;letter-spacing:-.01em}
+.og-philo .sous{position:absolute;left:calc(72*var(--u));top:calc(352*var(--u));width:calc(540*var(--u));font-size:calc(23*var(--u));line-height:1.5;color:var(--t2)}
+.og-philo .chiffres{position:absolute;left:calc(72*var(--u));top:calc(476*var(--u));display:flex;gap:calc(12*var(--u))}
+.og-philo .chiffres span{border:calc(1*var(--u)) solid var(--bord);background:var(--fond2);border-radius:calc(10*var(--u));padding:calc(9*var(--u)) calc(16*var(--u));font-size:calc(19*var(--u));color:var(--t2)}
+.og-philo .chiffres b{font-weight:600;color:var(--t1)}
+.og-philo .url{position:absolute;left:calc(72*var(--u));bottom:calc(44*var(--u));font:600 calc(24*var(--u)) "Inter";color:var(--ocre)}
+.og-philo .graphe{position:absolute;left:calc(660*var(--u));top:calc(70*var(--u));width:calc(480*var(--u));height:calc(490*var(--u));
+  background:var(--fond);border:calc(1*var(--u)) solid var(--bord);border-radius:calc(16*var(--u))}
+.og-philo .graphe svg.liens{position:absolute;inset:0;width:100%;height:100%}
+.og-philo .n{position:absolute;transform:translate(-50%,-50%);background:var(--fond2);border:calc(1*var(--u)) solid var(--bord);border-left:calc(4*var(--u)) solid var(--c);
+  border-radius:calc(8*var(--u));padding:calc(9*var(--u)) calc(15*var(--u));font:500 calc(21*var(--u)) "Literata",serif;white-space:nowrap}
+.og-philo .n.grand{font-size:calc(28*var(--u));padding:calc(13*var(--u)) calc(20*var(--u))}
+.og-philo .a{position:absolute;transform:translate(-50%,-50%);font-size:calc(15*var(--u));color:var(--t3);background:var(--fond);padding:0 calc(6*var(--u))}
+.og-philo .legende{position:absolute;left:calc(22*var(--u));bottom:calc(16*var(--u));display:flex;gap:calc(16*var(--u));font-size:calc(14*var(--u));color:var(--t3)}
+.og-philo .legende i{display:inline-block;width:calc(16*var(--u));height:calc(3*var(--u));vertical-align:middle;margin-right:calc(6*var(--u))}
+</style></head><body>
+<div class="og-philo">
+  <div class="tete"><svg viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="#2a221a"/><g fill="none" stroke="#C8923A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 39L50 20l30 19z"/><path d="M27 70V46M42 70V46M58 70V46M73 70V46"/><path d="M22 74h56M17 81h66"/></g></svg><span>Philo<em>.</em> Terminale</span></div>
+  <h1>Les 17 notions du bac de philo, expliquées et reliées.</h1>
+  <div class="sous">Auteurs, concepts et sujets tombés depuis 2021, dans un graphe qu'on parcourt. Et un quiz pour réviser.</div>
+  <div class="chiffres"><span><b>17</b> notions</span><span><b>84</b> auteurs</span><span><b>172</b> concepts</span></div>
+  <div class="url">philo.myprisme.fr</div>
+  <div class="graphe">
+    <svg class="liens" viewBox="0 0 480 490" fill="none" stroke-width="2.5">
+      <path d="M240 225 C190 170 150 140 120 95" stroke="#e05a5a"/>
+      <path d="M240 225 C300 170 340 140 370 100" stroke="#5aaa5a"/>
+      <path d="M370 100 C400 190 400 260 380 330" stroke="#5a8ae0"/>
+      <path d="M240 225 C230 300 180 340 125 380" stroke="#5aaa5a"/>
+      <path d="M125 380 C220 420 300 400 380 330" stroke="#e05a5a"/>
+      <path d="M120 95 C60 180 70 300 125 380" stroke="#5a8ae0" stroke-dasharray="6 6"/>
+    </svg>
+    <div class="n grand" style="left:calc(240*var(--u));top:calc(225*var(--u));--c:#5249b4">Conscience</div>
+    <div class="n" style="left:calc(120*var(--u));top:calc(90*var(--u));--c:#794e9b">Inconscient</div>
+    <div class="n" style="left:calc(370*var(--u));top:calc(95*var(--u));--c:#d4537e">Liberté</div>
+    <div class="n" style="left:calc(380*var(--u));top:calc(330*var(--u));--c:#973555">Devoir</div>
+    <div class="n" style="left:calc(125*var(--u));top:calc(385*var(--u));--c:#eb9c27">Bonheur</div>
+    <div class="a" style="left:calc(170*var(--u));top:calc(160*var(--u))">Freud</div>
+    <div class="a" style="left:calc(318*var(--u));top:calc(158*var(--u))">Sartre</div>
+    <div class="a" style="left:calc(405*var(--u));top:calc(222*var(--u))">Kant</div>
+    <div class="a" style="left:calc(255*var(--u));top:calc(405*var(--u))">Épicure</div>
+    <div class="legende"><span><i style="background:#e05a5a"></i>s'oppose</span><span><i style="background:#5aaa5a"></i>prolonge</span><span><i style="background:#5a8ae0"></i>répond</span></div>
+  </div>
+</div>
+</body></html>

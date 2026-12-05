@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Pas un site. Référence : l'écran de jeu dessiné par simon.py (fond noir, quatre cercles de rayon 80 aux positions du code, couleurs pures) -->
+<style>
+html,body{margin:0}
+.og-simon{--u:1px;position:relative;width:calc(1200*var(--u));aspect-ratio:1200/630;overflow:hidden;background:#000;color:#fff;font-family:"Segoe UI",Arial,sans-serif}
+.og-simon .titre{position:absolute;left:calc(64*var(--u));top:calc(120*var(--u));font-size:calc(70*var(--u));line-height:1.05}
+.og-simon .modes{position:absolute;left:calc(64*var(--u));top:calc(260*var(--u));display:flex;gap:calc(16*var(--u))}
+.og-simon .modes span{border-radius:calc(12*var(--u));padding:calc(14*var(--u)) calc(22*var(--u));font-size:calc(24*var(--u));color:#000;background:#cf8700;box-shadow:inset 0 0 0 calc(2*var(--u)) #a75f00}
+.og-simon .score{position:absolute;left:calc(64*var(--u));bottom:calc(64*var(--u));font-size:calc(30*var(--u))}
+/* le plateau de 640 × 480 de simon.py, mis à l'échelle 1,3125 */
+.og-simon .plateau{position:absolute;right:0;top:0;width:calc(640*var(--u));height:calc(630*var(--u))}
+.og-simon .plateau i{position:absolute;width:calc(210*var(--u));height:calc(210*var(--u));border-radius:50%;transform:translate(-50%,-50%)}
+</style></head><body>
+<div class="og-simon">
+  <div class="titre">Simon Game</div>
+  <div class="modes"><span>Mode Infini</span><span>Mode Limité</span></div>
+  <div class="score">Score: 7</div>
+  <div class="plateau">
+    <i style="left:calc(160*var(--u));top:calc(158*var(--u));background:#ff0000"></i>
+    <i style="left:calc(480*var(--u));top:calc(158*var(--u));background:#00ff00"></i>
+    <i style="left:calc(160*var(--u));top:calc(472*var(--u));background:#0000ff"></i>
+    <i style="left:calc(480*var(--u));top:calc(472*var(--u));background:#ffff00;box-shadow:0 0 calc(60*var(--u)) #ffff0088"></i>
+  </div>
+</div>
+</body></html>

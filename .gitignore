@@ -1,0 +1,21 @@
+# Dépendances et builds
+node_modules/
+dist/
+.astro/
+__pycache__/
+*.pyc
+.venv/
+
+# Données locales
+*.db
+*.db-journal
+medias/
+.env
+.env.*
+
+# Système
+.DS_Store
+Thumbs.db
+
+# Généré au build (copie de apercus/polices et apercus/img)
+site/public/apercus/

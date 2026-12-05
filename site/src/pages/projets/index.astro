@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import Projet from '../../components/Projet.astro';
+import { projets, FILTRES } from '../../lib/contenu';
+
+const vitrine = projets.filter((p) => p.mise_en_avant === 'vitrine');
+const liste = projets.filter((p) => p.mise_en_avant === 'liste');
+const archives = projets.filter((p) => p.mise_en_avant === 'archive');
+const n = (k: number) => `${k} projet${k > 1 ? 's' : ''}`;
+---
+<Base titre="Projets" onglet="projets">
+  <div class="page">
+    <div class="vh">
+      <h1>Projets</h1>
+      <span class="mono" id="compte">{n(projets.length)}</span>
+    </div>
+    <div class="filt" role="group" aria-label="Filtrer">
+      {FILTRES.map(([id, libelle]) => <button type="button" data-filtre={id} aria-pressed={id === 'tout' ? 'true' : 'false'}>{libelle}</button>)}
+    </div>
+    <div class="liste-projets">
+      {vitrine.map((p, i) => <Projet p={p} forme="rang" i={i} />)}
+      {liste.map((p, i) => <Projet p={p} forme="mini" i={i + vitrine.length} />)}
+      <details class="arch">
+        <summary>Archives <span class="mono" id="compte-arch">{archives.length}</span></summary>
+        {archives.map((p) => <Projet p={p} forme="mini" />)}
+      </details>
+    </div>
+    <p class="vide-filtre" hidden>Aucun projet.</p>
+  </div>
+</Base>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const boutons = [...document.querySelectorAll<HTMLButtonElement>('.filt button')];
+    if (!boutons.length) return;
+    const lignes = [...document.querySelectorAll<HTMLElement>('.liste-projets [data-familles]')];
+    const arch = document.querySelector<HTMLDetailsElement>('details.arch')!;
+    const compte = document.getElementById('compte')!;
+    const vide = document.querySelector<HTMLElement>('.vide-filtre')!;
+
+    const appliquer = (f: string) => {
+      boutons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtre === f)));
+      let k = 0;
+      for (const l of lignes) {
+        const ok = f === 'tout' || l.dataset.familles!.split(' ').includes(f);
+        l.hidden = !ok;
+        l.classList.remove('st');
+        if (ok) k++;
+      }
+      const dansArch = lignes.filter((l) => arch.contains(l) && !l.hidden).length;
+      arch.hidden = dansArch === 0;
+      document.getElementById('compte-arch')!.textContent = String(dansArch);
+      if (f !== 'tout' && dansArch) arch.open = true;
+      compte.textContent = `${k} projet${k > 1 ? 's' : ''}`;
+      vide.hidden = k > 0;
+    };
+
+    // Les lignes se réordonnent en glissant : chacune porte son nom de transition le temps du filtre.
+    for (const b of boutons) b.addEventListener('click', () => {
+      const f = b.dataset.filtre!;
+      if (b.getAttribute('aria-pressed') === 'true') return;
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return appliquer(f);
+      const html = document.documentElement;
+      const nommer = (on: boolean) => lignes.forEach((l) => (l.style.viewTransitionName = on ? `ligne-${l.dataset.slug}` : ''));
+      html.dataset.astroTransition = 'filtre';
+      nommer(true);
+      arch.style.viewTransitionName = 'archives';
+      const t = document.startViewTransition(() => appliquer(f));
+      t.finished.finally(() => { nommer(false); arch.style.viewTransitionName = ''; });
+    });
+  });
+</script>

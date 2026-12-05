@@ -1,0 +1,84 @@
+import brut from '../../../data/contenu.json';
+
+const d: any = brut;
+
+/** Un texte à remplir (« A_ECRIRE », « A_FOURNIR ») ne s'affiche jamais. */
+export const rempli = (t: unknown): t is string =>
+  typeof t === 'string' && t.trim() !== '' && !/^A_(ECRIRE|FOURNIR)/.test(t.trim());
+
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+export function date(iso?: string | null): string {
+  if (!iso) return '';
+  const [a, m] = iso.split('-');
+  return m ? `${MOIS[Number(m) - 1]} ${a}` : a;
+}
+export function periode(debut?: string | null, fin?: string | null): string {
+  if (!fin) return `${date(debut)} → aujourd'hui`;
+  if (debut === fin) return date(debut);
+  return `${date(debut)} → ${date(fin)}`;
+}
+export function annee(p: any): string {
+  const a = (p.debut ?? '').slice(0, 4), b = (p.fin ?? '').slice(0, 4);
+  if (!b || a === b) return a;
+  return `${a}–${b.slice(2)}`;
+}
+
+export const moi = d.moi;
+export const personnes: any[] = d.personnes;
+export const organisations: any[] = d.organisations;
+export const experiences: any[] = d.experiences;
+export const groupes: any[] = d.groupes;
+export const passions: any[] = d.passions;
+const tags: any[] = d.tags;
+
+export const projets: any[] = [...d.projets].sort((a, b) => (b.debut ?? '').localeCompare(a.debut ?? ''));
+export const projet = (slug: string) => projets.find((p) => p.slug === slug);
+
+export const ORDRE_ONGLETS: string[] = d.onglets;
+
+export function lien(p: any, type: string): string | undefined {
+  return p.liens?.find((l: any) => l.type === type)?.url;
+}
+/** Le site ou la démo qu'on peut essayer. */
+export const essai = (p: any) => lien(p, 'site') ?? lien(p, 'demo');
+export const hote = (url: string) => new URL(url).host;
+
+export function etiquettes(p: any) {
+  const par = (cat: string) =>
+    (p.tags ?? []).map((s: string) => tags.find((t) => t.slug === s)).filter((t: any) => t && t.categorie === cat);
+  return { langages: par('langage'), outils: par('techno') };
+}
+
+export function personne(id: string) {
+  if (id === 'moi') return { nom: `${moi.prenom} ${moi.nom}` };
+  const p = personnes.find((x) => x.id === id);
+  return { nom: [p?.prenom, p?.nom].filter(Boolean).join(' ') };
+}
+export const monRole = (p: any) => p.participants?.find((x: any) => x.personne === 'moi')?.role;
+export const equipe = (p: any) => (p.participants ?? []).filter((x: any) => x.personne !== 'moi');
+
+const groupe = (slug: string) => groupes.find((g) => g.slug === slug);
+export function cadre(p: any): string {
+  const g = (p.groupes ?? []).map(groupe).filter(Boolean);
+  const nsi = (p.tags ?? []).includes('trophee-nsi') ? 'Trophées NSI · ' : '';
+  if (g.length) return nsi + g.map((x: any) => x.titre).join(' · ');
+  const ne = p.relations?.find((r: any) => r.type === 'ne_de');
+  if (ne) return `Perso · né de « ${passions.find((x) => x.slug === ne.cible)?.titre ?? ne.cible} »`;
+  return 'Perso';
+}
+
+/** Familles du filtre de la page Projets. */
+export function familles(p: any): string[] {
+  const f: string[] = [];
+  const g = p.groupes ?? [];
+  if (g.includes('iut-orsay')) f.push('but');
+  if (g.some((x: string) => x.startsWith('nsi-') || x === 'lycee')) f.push('lycee');
+  if (!g.length) f.push('perso');
+  if ((p.tags ?? []).includes('jeu')) f.push('jeu');
+  return f;
+}
+export const FILTRES = [
+  ['tout', 'Tout'], ['but', 'BUT'], ['lycee', 'Lycée'], ['perso', 'Perso'], ['jeu', 'Jeux'],
+] as const;
+
+export const enCours = (p: any) => p.statut === 'en_cours';

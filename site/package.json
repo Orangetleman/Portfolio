@@ -1,0 +1,14 @@
+{
+  "name": "portfolio-myprisme",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "apercus": "node scripts/copier-apercus.mjs",
+    "dev": "npm run apercus && astro dev",
+    "build": "npm run apercus && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.4.14"
+  }
+}

@@ -1,0 +1,41 @@
+---
+// Une ligne de la liste des projets : « rang » (vitrine), « mini » (liste, archives) ou « carte » (accueil).
+import Apercu from './Apercu.astro';
+import Etiquettes from './Etiquettes.astro';
+import Statut from './Statut.astro';
+import { annee, familles } from '../lib/contenu';
+
+interface Props { p: any; forme: 'rang' | 'mini' | 'carte'; i?: number }
+const { p, forme, i = 0 } = Astro.props;
+const href = `/projets/${p.slug}`;
+const c = `--c:light-dark(color-mix(in srgb,${p.couleur} 62%,#000),${p.couleur});--i:${i}`;
+---
+{forme === 'rang' && (
+  <article class="rang st" style={c} data-familles={familles(p).join(' ')} data-slug={p.slug}>
+    <Apercu p={p} href={href} essayer="lien" />
+    <div class="corps-r">
+      <div class="haut"><Statut p={p} /><span class="mono">{annee(p)}</span></div>
+      <h2 transition:name={`titre-${p.slug}`}><a href={href}>{p.titre}</a></h2>
+      <p>{p.accroche}</p>
+      <Etiquettes p={p} />
+    </div>
+  </article>
+)}
+{forme === 'mini' && (
+  <article class="mini st" style={c} data-familles={familles(p).join(' ')} data-slug={p.slug}>
+    <Apercu p={p} href={href} />
+    <div>
+      <div class="haut"><Statut p={p} /><span class="mono">{annee(p)}</span></div>
+      <h2 transition:name={`titre-${p.slug}`}><a href={href}>{p.titre}</a></h2>
+      <p>{p.accroche}</p>
+      <Etiquettes p={p} seulement="langages" />
+    </div>
+  </article>
+)}
+{forme === 'carte' && (
+  <article class="carte st" style={c}>
+    <Apercu p={p} href={href} essayer="lien" />
+    <h2 transition:name={`titre-${p.slug}`}><a href={href}>{p.titre}</a></h2>
+    <p>{p.accroche}</p>
+  </article>
+)}

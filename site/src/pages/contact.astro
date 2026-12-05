@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import { moi, lien } from '../lib/contenu';
+
+const email = lien(moi, 'email')!.replace('mailto:', '');
+const [utilisateur, domaine] = email.split('@');
+const github = lien(moi, 'github');
+const linkedin = lien(moi, 'linkedin');
+---
+<Base titre="Contact" onglet="contact">
+  <div class="page">
+    <div class="vh"><h1>Contact</h1><span class="mono">{moi.disponibilite}</span></div>
+    <ul class="ct">
+      <li class="st" style="--i:1"><a class="courriel" href="/contact" data-u={utilisateur.split('').reverse().join('')} data-d={domaine.split('').reverse().join('')}>E-mail<span>…</span></a></li>
+      {github && <li class="st" style="--i:2"><a href={github} rel="me">GitHub<span>{github.replace('https://', '')}</span></a></li>}
+      {linkedin && <li class="st" style="--i:3"><a href={linkedin} rel="me">LinkedIn<span>linkedin.com</span></a></li>}
+    </ul>
+  </div>
+</Base>
+
+<script>
+  // L'adresse n'est jamais écrite telle quelle dans la page : elle est reconstituée ici.
+  document.addEventListener('astro:page-load', () => {
+    const a = document.querySelector<HTMLAnchorElement>('a.courriel');
+    if (!a) return;
+    const r = (s: string) => s.split('').reverse().join('');
+    const adresse = `${r(a.dataset.u!)}@${r(a.dataset.d!)}`;
+    a.href = `mailto:${adresse}`;
+    a.dataset.astroReload = '';
+    a.querySelector('span')!.textContent = adresse;
+  });
+</script>
