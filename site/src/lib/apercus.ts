@@ -2,7 +2,8 @@
 // On en tire le CSS (tailles en var(--u)) et le bloc HTML, avec les chemins réécrits vers /apercus/.
 const fichiers = import.meta.glob('../../../apercus/*.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-const chemins = (s: string) => s.replace(/(url\(|src=")(polices|img)\//g, '$1/apercus/$2/');
+const B = import.meta.env.BASE_URL.replace(/\/$/, '');
+const chemins = (s: string) => s.replace(/(url\(|src=")(polices|img)\//g, `$1${B}/apercus/$2/`);
 
 const parSlug: Record<string, { css: string; html: string }> = {};
 const faces = new Set<string>();

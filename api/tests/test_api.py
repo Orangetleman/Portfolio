@@ -170,3 +170,41 @@ def test_migration_ancienne_base(tmp_path):
     v.close()
     c = donnees.connecter(chemin)
     assert {'poids', 'dossier', 'ajoute_le', 'nom_original'} <= {r[1] for r in c.execute('PRAGMA table_info(media)')}
+
+
+def test_compteur_de_visites(client):
+    t, c = client
+    nav = {'User-Agent': 'Mozilla/5.0 (iPhone) Mobile', 'Origin': 'https://myprisme.fr'}
+    for chemin in ('/', '/projets/piou/', '/projets/piou'):
+        assert t.post('/api/visite', content=json.dumps({'c': chemin, 'r': 'github.com'}), headers=nav).status_code == 204
+    # robots, refus de suivi et chemins douteux : rien d'enregistré
+    t.post('/api/visite', content='{"c": "/"}', headers={'User-Agent': 'Googlebot/2.1'})
+    t.post('/api/visite', content='{"c": "/"}', headers={**nav, 'Sec-GPC': '1'})
+    t.post('/api/visite', content='{"c": "javascript:alert(1)"}', headers=nav)
+    lignes = c.execute('SELECT chemin, referent, appareil, visiteur FROM visite').fetchall()
+    assert [l[0] for l in lignes] == ['/', '/projets/piou', '/projets/piou']
+    assert {l[2] for l in lignes} == {'mobile'} and len({l[3] for l in lignes}) == 1
+    assert t.get('/api/frequentation').status_code == 401
+    t.cookies.set('session', 'jeton-test')
+    f = t.get('/api/frequentation?jours=7').json()
+    assert f['vues'] == 3 and f['visiteurs'] == 1 and len(f['serie']) == 7
+    assert f['pages'][0] == {'nom': '/projets/piou', 'vues': 2}
+
+
+def test_selections(client):
+    t, c = client
+    t.cookies.set('session', 'jeton-test')
+    t.headers['Origin'] = config.ORIGINE
+    publics = [r[0] for r in c.execute("SELECT slug FROM fiche WHERE type_fiche='projet' AND visibilite='publique' LIMIT 2")]
+    r = t.post('/api/selections', json={'titre': 'Pour X', 'message': 'Bonjour', 'fiches': [*publics, 'inexistant']})
+    assert r.status_code == 200
+    s = t.get('/api/selections').json()[0]
+    assert s['fiches'] == publics and s['ouvertures'] == 0
+    assert donnees.exporter(c)['selections'][0]['fiches'] == publics
+    # une sélection expirée n'est plus construite, et une sauvegarde complète la garde
+    t.put(f"/api/selections/{s['id']}", json={'titre': 'Pour X', 'expire_le': '2000-01-01', 'fiches': publics})
+    assert donnees.exporter(c)['selections'] == []
+    complet = donnees.exporter(c, publiques_seulement=False)
+    donnees.importer(c, complet)
+    assert [x['jeton'] for x in t.get('/api/selections').json()] == [s['jeton']]
+    assert t.post('/api/selections', json={'titre': ' '}).status_code == 422

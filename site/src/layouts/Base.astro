@@ -2,17 +2,17 @@
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { cssApercus } from '../lib/apercus';
-import { moi, ORDRE_ONGLETS } from '../lib/contenu';
+import { moi, ORDRE_ONGLETS, u } from '../lib/contenu';
 
-interface Props { titre?: string; description?: string; onglet?: string }
-const { titre, description = moi.titre, onglet } = Astro.props;
+interface Props { titre?: string; description?: string; onglet?: string; prive?: boolean }
+const { titre, description = moi.titre, onglet, prive = false } = Astro.props;
 const nom = `${moi.prenom} ${moi.nom}`;
 const titrePage = titre ? `${titre} · ${nom}` : nom;
 
 const LIBELLES: Record<string, string> = {
   accueil: 'Accueil', projets: 'Projets', parcours: 'Parcours', passions: 'Passions', contact: 'Contact',
 };
-const onglets = ORDRE_ONGLETS.map((id) => ({ id, href: id === 'accueil' ? '/' : `/${id}`, libelle: LIBELLES[id] ?? id }));
+const onglets = ORDRE_ONGLETS.map((id) => ({ id, href: u(id === 'accueil' ? '/' : `/${id}`), libelle: LIBELLES[id] ?? id }));
 
 // Glissement latéral entre onglets, sens donné par leur ordre (voir le script plus bas).
 const sortie = { duration: '.26s', easing: 'cubic-bezier(.4,0,1,1)', fillMode: 'both' };
@@ -33,17 +33,17 @@ const glisse = {
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
   <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
-  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preload" href="/fonts/bricolage-grotesque-500-700.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <script is:inline src="/theme.js"></script>
+  {prive ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
+  <link rel="icon" href={u('/favicon.svg')} type="image/svg+xml" />
+  <link rel="preload" href={u('/fonts/bricolage-grotesque-500-700.woff2')} as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={u('/fonts/inter-latin-400-normal.woff2')} as="font" type="font/woff2" crossorigin />
+  <script is:inline src={u('/theme.js')}></script>
   <style is:global set:html={cssApercus}></style>
   <ClientRouter />
 </head>
 <body>
   <header class="top" transition:name="entete" transition:animate="none">
-    <a class="marque" href="/"><i></i>{nom}</a>
+    <a class="marque" href={u('/')}><i></i>{nom}</a>
     <nav class="onglets" aria-label="Sections">
       {onglets.map((o) => (
         <a class="onglet" href={o.href} aria-current={o.id === onglet ? 'page' : undefined}>
@@ -91,6 +91,18 @@ const glisse = {
       else delete document.documentElement.dataset.theme;
     };
     document.addEventListener('astro:after-swap', appliquerTheme);
+
+    // Mesure d'audience sans cookie : le chemin et le domaine d'origine, rien d'autre.
+    // « #pas-moi » dans l'adresse arrête de compter les visites de cet appareil.
+    let premiere = true;
+    document.addEventListener('astro:page-load', () => {
+      if (location.hash === '#pas-moi') localStorage.setItem('pas-moi', '1');
+      const venu = premiere && document.referrer ? new URL(document.referrer).hostname : '';
+      premiere = false;
+      if (!/(^|\.)myprisme\.fr$/.test(location.hostname) || localStorage.getItem('pas-moi')) return;
+      const r = venu && venu !== location.hostname ? venu : '';
+      navigator.sendBeacon?.('/v', new Blob([JSON.stringify({ c: location.pathname, r })], { type: 'text/plain' }));
+    });
 
     document.addEventListener('astro:page-load', () => {
       const bouton = document.querySelector<HTMLButtonElement>('.theme');

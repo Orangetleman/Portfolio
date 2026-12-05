@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Apercu from '../components/Apercu.astro';
 import Bloc from '../components/Bloc.astro';
-import { passions, projets, rempli, blocUtile } from '../lib/contenu';
+import { passions, projets, rempli, blocUtile, u } from '../lib/contenu';
 
 const nes = (slug: string) => projets.filter((p) => p.relations?.some((r: any) => r.type === 'ne_de' && r.cible === slug));
 const blocs = (x: any) => (x.blocs ?? []).filter(blocUtile);
@@ -22,7 +22,7 @@ const blocs = (x: any) => (x.blocs ?? []).filter(blocUtile);
             </div>
           ))}
           {nes(x.slug).map((p) => (
-            <a class="ne" href={`/projets/${p.slug}`} style={`--c:${p.couleur}`}>
+            <a class="ne" href={u(`/projets/${p.slug}`)} style={`--c:${p.couleur}`}>
               <Apercu p={p} />
               <div><b>{p.titre}</b><span>{p.accroche}</span></div>
             </a>

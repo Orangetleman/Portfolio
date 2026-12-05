@@ -26,7 +26,18 @@ def c():
 
 
 def test_aller_retour_sans_perte(c):
-    assert normaliser(donnees.exporter(c)) == normaliser(CONTENU)
+    export = donnees.exporter(c)
+    assert export.pop('cv')['nom']  # calculé à partir du reste, pas stocké
+    assert normaliser(export) == normaliser(CONTENU)
+
+
+def test_cv_pdf_une_page_et_texte_lisible(c):
+    from app import cv
+    x = donnees.exporter(c)['cv']
+    assert x['fichier'].startswith('CV-') and x['projets'] and x['langages']
+    b = cv.pdf(x)
+    assert b.startswith(b'%PDF') and b'/Count 1 ' in b  # une seule page
+    assert b'Helvetica' in b
 
 
 def test_reimport_garde_moi(c):

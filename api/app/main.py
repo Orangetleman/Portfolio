@@ -3,31 +3,50 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, config, donnees, medias, publier
+from . import apercu, auth, config, cv, donnees, github, medias, publier, selections, stats
 from .base import base
 
 ADMIN = Path(__file__).resolve().parents[1] / 'admin'
-app = FastAPI(title='Portfolio', docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@asynccontextmanager
+async def _vie(_app):
+    selections.demarrer_menage()  # retire chaque heure les sélections expirées du site en ligne
+    yield
+
+
+app = FastAPI(title='Portfolio', docs_url=None, redoc_url=None, openapi_url=None, lifespan=_vie)
 app.include_router(auth.routeur)
 app.include_router(medias.routeur)
+app.include_router(stats.routeur)
+app.include_router(selections.routeur)
+app.include_router(github.routeur)
 
 
 @app.middleware('http')
 async def securite(request: Request, appel):
     # Requêtes forgées : toute écriture doit venir de l'admin elle-même.
-    if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.url.path.startswith('/api/'):
+    # (sauf le compteur de visites, appelé par le site public et qui n'écrit rien d'autre)
+    if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.url.path.startswith('/api/') and request.url.path != '/api/visite':
         if request.headers.get('origin') != config.ORIGINE:
             return JSONResponse({'detail': 'Origine refusée.'}, 403)
     r = await appel(request)
-    r.headers['Content-Security-Policy'] = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                                           "img-src 'self' data:; connect-src 'self'; frame-src https://myprisme.fr; "
-                                           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+    if request.url.path.startswith('/apercu'):  # le site, affiché dans l'éditeur
+        r.headers['Content-Security-Policy'] = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                               "img-src 'self' data:; connect-src 'self'; frame-src https:; "
+                                               "base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+    else:
+        r.headers['Content-Security-Policy'] = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                               "img-src 'self' data:; media-src 'self'; connect-src 'self'; "
+                                               "frame-src 'self' https://myprisme.fr; "
+                                               "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     r.headers['X-Content-Type-Options'] = 'nosniff'
     r.headers['Referrer-Policy'] = 'same-origin'
     r.headers['X-Robots-Tag'] = 'noindex, nofollow'
@@ -69,6 +88,29 @@ def _respecte(f, r):
     if not x:
         return False
     return {'=': x == v, '!=': x != v, '>=': x >= v, '<=': x <= v}.get(op, False)
+
+
+@app.get('/api/cv', dependencies=[session])
+def lire_cv():
+    c = base()
+    return {'reglages': {**cv.DEFAUT, **donnees.reglage(c, 'cv', {})}, 'cv': donnees.exporter(c)['cv']}
+
+
+@app.put('/api/cv', dependencies=[session])
+async def ecrire_cv(request: Request):
+    d = await request.json()
+    c = base()
+    donnees.fixer_reglage(c, 'cv', {k: d.get(k, v) for k, v in cv.DEFAUT.items()})
+    donnees.fixer_reglage(c, 'referentiels_modifies', _maintenant(c))
+    return lire_cv()
+
+
+@app.get('/api/cv.pdf', dependencies=[session])
+def cv_pdf():
+    """Le PDF tel qu'il sera publié (contenu public seulement)."""
+    x = donnees.exporter(base())['cv']
+    return Response(cv.pdf(x), media_type='application/pdf',
+                    headers={'Content-Disposition': f'inline; filename="{x["fichier"]}"'})
 
 
 @app.get('/api/arborescence', dependencies=[session])
@@ -263,7 +305,7 @@ def bureau():
     a_publier = [dict(slug=r[0], titre=r[1], type=r[2], modifie_le=r[3]) for r in c.execute(
         'SELECT slug, titre, type_fiche, modifie_le FROM fiche WHERE modifie_le > ? ORDER BY modifie_le DESC', (derniere,))]
     if donnees.reglage(c, 'referentiels_modifies', '') > derniere:
-        a_publier.insert(0, dict(slug=None, titre='Profil, personnes, organisations ou tags', type='referentiels'))
+        a_publier.insert(0, dict(slug=None, titre='Profil, personnes, organisations, tags ou sélections', type='referentiels'))
     rappels = [dict(slug=r[0], titre=r[1]) for r in c.execute(
         "SELECT f.slug, f.titre FROM fiche f JOIN projet p USING(id_fiche) WHERE p.statut='en_cours' "
         "AND f.modifie_le < datetime('now', '-60 days')")]
@@ -312,6 +354,23 @@ def media(nom: str):
     if '/' in nom or '\\' in nom or not chemin.is_file():
         raise HTTPException(404)
     return FileResponse(chemin, headers={'Cache-Control': 'private, max-age=86400'})
+
+
+@app.post('/api/apercu', dependencies=[session])
+def construire_apercu(corps: dict):
+    return apercu.demander(corps)
+
+
+@app.get('/apercu', include_in_schema=False, dependencies=[session])
+@app.get('/apercu/{chemin:path}', include_in_schema=False, dependencies=[session])
+def servir_apercu(chemin: str = ''):
+    f = apercu.fichier(chemin)
+    if f is None:
+        f404 = apercu.fichier('404.html')
+        if f404 is None:
+            raise HTTPException(404, 'Aperçu pas encore construit.')
+        return FileResponse(f404, status_code=404, headers={'Cache-Control': 'no-store'})
+    return FileResponse(f, headers={'Cache-Control': 'no-store'})
 
 
 @app.get('/{chemin:path}', include_in_schema=False)

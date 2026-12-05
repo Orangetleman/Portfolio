@@ -41,7 +41,8 @@ def connecter(chemin: Path | str | None = None) -> sqlite3.Connection:
 
 
 # Colonnes ajoutées après coup : une base existante les reçoit au démarrage.
-MIGRATIONS = {'media': [('nom_original', 'TEXT'), ('poids', 'INTEGER'), ('dossier', 'TEXT'), ('ajoute_le', 'TEXT')]}
+MIGRATIONS = {'media': [('nom_original', 'TEXT'), ('poids', 'INTEGER'), ('dossier', 'TEXT'), ('ajoute_le', 'TEXT')],
+              'visite': [('visiteur', 'TEXT'), ('appareil', 'TEXT')]}
 
 
 def _migrer(c):
@@ -359,6 +360,9 @@ def importer(c, d: dict):
         for t in ('fiche', 'lien', 'personne WHERE est_moi=0', 'organisation', 'tag', 'categorie_tag', 'type_lien'):
             c.execute(f'DELETE FROM {t}')
         c.execute("DELETE FROM reglage WHERE cle IN ('profil','onglets')")
+        if 'cv_reglages' in d:
+            fixer_reglage(c, 'cv', d['cv_reglages'])
+        c.execute('DELETE FROM selection')
         ecrire_organisations(c, d.get('organisations', []))
         ecrire_moi(c, d['moi'])
         ecrire_personnes(c, d.get('personnes', []))
@@ -377,6 +381,13 @@ def importer(c, d: dict):
         for p in d.get('projets', []):
             ecrire_relations(c, _id_fiche(c, p['slug']), p.get('relations'))
         fixer_reglage(c, 'onglets', d.get('onglets', ['accueil', 'projets', 'parcours', 'passions', 'contact']))
+        for sel in d.get('selections', []) if 'cv_reglages' in d else []:  # sauvegarde complète seulement
+            ids = c.execute('INSERT INTO selection(jeton, titre, message, expire_le, active) VALUES (?,?,?,?,?)',
+                            (sel['jeton'], sel['titre'], sel.get('message') or None, sel.get('expire_le'), int(sel.get('active', True)))).lastrowid
+            for i, slug in enumerate(sel.get('fiches', [])):
+                f = c.execute('SELECT id_fiche FROM fiche WHERE slug=?', (slug,)).fetchone()
+                if f:
+                    c.execute('INSERT OR IGNORE INTO selectionner VALUES (?,?,?)', (ids, f[0], i))
 
 
 # --- lecture / export -------------------------------------------------------------------------
@@ -521,6 +532,15 @@ def exporter(c, publiques_seulement: bool = True) -> dict:
                     x['groupes'] = [g for g in x['groupes'] if g in visibles]
                 if 'relations' in x:
                     x['relations'] = [r for r in x['relations'] if r['cible'] in visibles]
+    from . import cv
+    d['cv'] = cv.construire(d, reglage(c, 'cv', {}))
+    d['cv']['fichier'] = cv.nom_fichier(d['cv'])
+    from . import selections
+    if publiques_seulement:  # pages /s/<jeton> : sélections actives, fiches publiques seulement
+        d['selections'] = selections.pour_le_site(c, {p['slug'] for p in d['projets']})
+    else:  # sauvegarde complète : les réglages du CV et les sélections voyagent avec
+        d['cv_reglages'] = reglage(c, 'cv', {})
+        d['selections'] = selections.lire(c)
     return d
 
 

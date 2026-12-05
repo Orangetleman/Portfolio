@@ -4,7 +4,7 @@ import Apercu from '../../components/Apercu.astro';
 import Etiquettes from '../../components/Etiquettes.astro';
 import Statut from '../../components/Statut.astro';
 import Bloc from '../../components/Bloc.astro';
-import { projets, periode, cadre, monRole, equipe, personne, rempli, essai, date, etiquettes, blocUtile } from '../../lib/contenu';
+import { projets, periode, cadre, monRole, equipe, personne, rempli, essai, date, etiquettes, blocUtile, u } from '../../lib/contenu';
 
 export function getStaticPaths() {
   return projets.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -23,7 +23,7 @@ let i = 0;
 ---
 <Base titre={p.titre} description={p.accroche} onglet="projets">
   <article class="page pj" style={c}>
-    <a class="retour" href="/projets">← Projets</a>
+    <a class="retour" href={u('/projets')}>← Projets</a>
     <h1 transition:name={`titre-${p.slug}`}>{p.titre}{rempli(p.sous_titre) && <small>{p.sous_titre}</small>}</h1>
     <p class="acc st" style="--i:1">{p.accroche}</p>
 

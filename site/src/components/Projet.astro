@@ -3,11 +3,11 @@
 import Apercu from './Apercu.astro';
 import Etiquettes from './Etiquettes.astro';
 import Statut from './Statut.astro';
-import { annee, familles } from '../lib/contenu';
+import { annee, familles, u } from '../lib/contenu';
 
 interface Props { p: any; forme: 'rang' | 'mini' | 'carte'; i?: number }
 const { p, forme, i = 0 } = Astro.props;
-const href = `/projets/${p.slug}`;
+const href = u(`/projets/${p.slug}`);
 const c = `--c:light-dark(color-mix(in srgb,${p.couleur} 62%,#000),${p.couleur});--i:${i}`;
 ---
 {forme === 'rang' && (

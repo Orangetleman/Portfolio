@@ -99,6 +99,9 @@ async function rafraichir() {
 
 async function rendre() {
   const p = location.pathname;
+  etat.surModif = null;
+  document.querySelector('.panneau-apercu')?.remove();
+  document.body.classList.remove('avec-apercu');
   let vue;
   if (p === '/') vue = vueBureau;
   else if (p === '/contenu') vue = vueContenu;
@@ -236,7 +239,85 @@ async function vueBureau() {
       h('ul', { class: 'liste' }, b.a_completer.map((x) => h('li', {}, lienFiche(x, h('span', { class: 'meta' }, h('span', { class: 'puce brouillon' }, x.champ))))))),
     b.rappels.length ? h('section', { class: 'section st', style: '--i:3' }, h('h2', {}, 'Sans nouvelles depuis 60 jours'),
       h('ul', { class: 'liste' }, b.rappels.map((x) => h('li', {}, lienFiche(x))))) : null,
+    depotsGitHub(),
+    frequentation(),
   ];
+}
+
+// Dépôts GitHub publics sans fiche (api/app/github.py) : en créer une pré-remplie, ou ignorer.
+function depotsGitHub() {
+  const boite = h('section', { class: 'section st', style: '--i:3' });
+  api('GET', '/api/github').then((g) => {
+    if (!g.compte || (!g.depots.length && !g.erreur)) return boite.remove();
+    const creer = (x) => essayer(async () => {
+      const slug = slugifier(x.nom);
+      const tag = etat.refs.tags.find((t) => x.langage && t.libelle.toLowerCase() === x.langage.toLowerCase());
+      const d = {
+        slug, titre: x.nom.replace(/[-_]+/g, ' '), accroche: x.description || '',
+        statut: x.maj < new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10) ? 'termine' : 'en_cours',
+        debut: x.cree_le.slice(0, 7), participants: [{ personne: 'moi', role: '' }], tags: tag ? [tag.slug] : [],
+        liens: [...(x.site ? [{ type: 'site', url: x.site }] : []), { type: 'github', url: x.url }],
+      };
+      await api('POST', '/api/fiches', { type: 'projet', donnees: d });
+      etat.refs = await api('GET', '/api/referentiels');
+      rafraichir();
+      aller(`/contenu/${slug}`);
+    });
+    const ignorer = (x, li) => essayer(async () => {
+      await api('POST', '/api/github/ignorer', { nom: x.nom });
+      li.classList.add('part');
+      setTimeout(() => (li.remove(), boite.querySelector('li') || boite.remove()), 250);
+    });
+    boite.replaceChildren(...[h('h2', {}, 'Dépôts GitHub sans fiche', h('span', { class: 'mono' }, g.depots.length)),
+      g.erreur ? h('p', { class: 'pale' }, `GitHub ne répond pas (${g.erreur}).`) : null,
+      h('ul', { class: 'liste' }, g.depots.map((x) => {
+        const li = h('li', { class: 'depot' },
+          h('div', { class: 'depot-t' }, h('a', { href: x.url, target: '_blank', rel: 'noopener' }, h('b', {}, x.nom)),
+            x.description ? h('span', { class: 'doux' }, x.description) : null),
+          h('span', { class: 'meta' }, x.langage ? h('span', { class: 'puce' }, x.langage) : null, h('span', { class: 'mono pale' }, x.maj)),
+          h('button', { class: 'btn', onclick: creer(x) }, 'Créer la fiche'));
+        li.append(h('button', { class: 'lien', onclick: ignorer(x, li) }, 'Ignorer'));
+        return li;
+      }))].filter(Boolean));
+  }, () => boite.remove());
+  return boite;
+}
+
+// Fréquentation du site : compteur sans cookie (api/app/stats.py).
+function frequentation(jours = etat.jours || 30) {
+  const boite = h('section', { class: 'section st frequentation', style: '--i:4' });
+  const nombre = (n) => n.toLocaleString('fr-FR');
+  const remplir = (f) => {
+    const max = Math.max(1, ...f.serie.map((x) => x.vues));
+    const jourCourt = (j) => new Date(j + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    const top = (titre, liste, nom = (x) => x.nom) => h('div', { class: 'classement' }, h('h3', {}, titre),
+      liste.length ? h('ol', {}, liste.map((x) => h('li', {}, h('span', {}, nom(x)), h('b', { class: 'mono' }, nombre(x.vues)))))
+        : h('p', { class: 'pale' }, '—'));
+    boite.replaceChildren(
+      h('div', { class: 'vh' }, h('h2', {}, 'Fréquentation'),
+        h('div', { class: 'sous-onglets' }, [7, 30, 90, 365].map((n) => h('a', {
+          href: '#', class: n === f.jours ? 'actif' : null,
+          onclick: (e) => { e.preventDefault(); etat.jours = n; boite.replaceWith(frequentation(n)); },
+        }, n === 365 ? '1 an' : `${n} j`)))),
+      h('div', { class: 'chiffres-f' },
+        h('div', {}, h('b', {}, nombre(f.vues)), h('span', {}, 'pages vues')),
+        h('div', {}, h('b', {}, nombre(f.visiteurs)), h('span', {}, 'visiteurs')),
+        f.appareils.length ? h('div', {}, h('b', {}, `${Math.round(100 * (f.appareils.find((a) => a.nom === 'mobile')?.vues || 0) / Math.max(1, f.vues))} %`), h('span', {}, 'sur mobile')) : null),
+      h('div', { class: 'histo', style: `--n:${f.serie.length}` }, f.serie.map((x, i) => h('div', {
+        class: 'barre-j', style: `--h:${(100 * x.vues / max).toFixed(1)}%;--d:${(i * 12) / f.serie.length}ms`,
+        title: `${jourCourt(x.jour)} : ${x.vues} vue${x.vues > 1 ? 's' : ''}, ${x.visiteurs} visiteur${x.visiteurs > 1 ? 's' : ''}`,
+      }))),
+      h('div', { class: 'axe mono pale' }, h('span', {}, jourCourt(f.serie[0].jour)), h('span', {}, "aujourd'hui")),
+      h('div', { class: 'tops' },
+        top('Pages', f.pages),
+        top('Venus de', f.referents),
+        f.selections.length ? top('Sélections ouvertes', f.selections.map((s) => ({ nom: s.titre, vues: s.ouvertures }))) : null),
+      h('a', { class: 'mono pale pas-moi', href: 'https://myprisme.fr/#pas-moi', target: '_blank', rel: 'noopener',
+        title: 'Ouvre le site une fois depuis chaque appareil à exclure' }, 'Ne plus compter mes visites sur un appareil ↗'));
+  };
+  boite.append(h('h2', {}, 'Fréquentation'), h('p', { class: 'pale' }, '…'));
+  api('GET', `/api/frequentation?jours=${jours}`).then(remplir, () => boite.remove());
+  return boite;
 }
 
 // --- Contenu : la liste ----------------------------------------------------------------------------------
@@ -674,6 +755,7 @@ function editeurGalerie(b) {
 
 function marquer() {
   etat.modifie = true;
+  etat.surModif?.();
   const e = document.querySelector('.barre .etat');
   if (e) { e.textContent = 'Modifications non enregistrées'; e.classList.add('modif'); }
 }
@@ -1096,10 +1178,52 @@ async function vueFiche(slug) {
     aller('/contenu');
   });
 
+  // aperçu en direct : le site reconstruit avec la fiche telle qu'elle est à l'écran
+  let panneau = null;
+  let attente;
+  const cheminApercu = () => ({ projet: `/apercu/projets/${d.slug}`, passion: '/apercu/passions', experience: '/apercu/parcours', groupe: '/apercu/parcours' }[type]);
+  const actualiser = async () => {
+    if (!panneau) return;
+    const { cadre, statut } = panneau;
+    statut.textContent = 'Mise à jour…';
+    statut.className = 'statut en-cours';
+    try {
+      const r = await api('POST', '/api/apercu', { type, slug, donnees: d });
+      if (!panneau || r.remplace) return;
+      if (!r.pret) { statut.textContent = r.erreur || 'Échec'; statut.className = 'statut erreur'; return; }
+      const voulu = cheminApercu();
+      if (cadre.dataset.chemin !== voulu) { cadre.dataset.chemin = voulu; cadre.src = voulu; } else cadre.contentWindow.location.reload();
+      statut.textContent = 'À jour';
+      statut.className = 'statut';
+    } catch (e) { statut.textContent = e.message; statut.className = 'statut erreur'; }
+  };
+  const basculerApercu = () => {
+    if (panneau) {
+      panneau.el.remove();
+      panneau = null;
+      etat.surModif = null;
+      document.body.classList.remove('avec-apercu');
+      return;
+    }
+    const cadre = h('iframe', { title: 'Aperçu de la page' });
+    const statut = h('span', { class: 'statut' });
+    const el = h('aside', { class: 'panneau-apercu' },
+      h('div', { class: 'tete-apercu' }, h('b', {}, 'Aperçu'), statut,
+        h('button', { class: 'lien', onclick: () => cadre.contentWindow?.location.reload() }, 'Recharger'),
+        h('button', { class: 'btn', onclick: basculerApercu }, 'Fermer')),
+      cadre);
+    panneau = { el, cadre, statut };
+    document.body.append(el);
+    document.body.classList.add('avec-apercu');
+    etat.surModif = () => { clearTimeout(attente); attente = setTimeout(actualiser, 1200); };
+    actualiser();
+  };
+
   const vrai = type === 'projet' && d.visibilite === 'publique' ? `https://myprisme.fr/projets/${slug}` : null;
   return [
     h('div', { class: 'vh' }, h('a', { href: '/contenu', 'data-nav': true, class: 'doux', style: 'text-decoration:none' }, `← ${TYPES[type]}s`),
       h('div', { style: 'display:flex;gap:8px' }, vrai ? h('a', { class: 'btn', href: vrai, target: '_blank', rel: 'noopener' }, 'Page en ligne ↗') : null,
+        h('button', { class: 'btn', onclick: basculerApercu, title: "La page telle qu'elle sera, mise à jour pendant que tu écris" }, 'Aperçu'),
         h('button', { class: 'btn', onclick: historique }, 'Historique'))),
     zone,
     h('div', { class: 'barre', style: 'margin:30px -24px -80px' }, h('span', { class: 'etat' }, 'Enregistré'),
@@ -1112,7 +1236,7 @@ let raccourciEnregistrer = null;
 
 // --- Organisation : profil, personnes, organisations, tags ---------------------------------------------
 
-const SOUS_ORGA = [['/organisation', 'Profil'], ['/organisation/personnes', 'Personnes'], ['/organisation/organisations', 'Organisations'], ['/organisation/tags', 'Tags']];
+const SOUS_ORGA = [['/organisation', 'Profil'], ['/organisation/personnes', 'Personnes'], ['/organisation/organisations', 'Organisations'], ['/organisation/tags', 'Tags'], ['/organisation/cv', 'CV']];
 const NOMS_CATEGORIES = { langage: 'Langages', techno: 'Outils et technos', theme: 'Thèmes', evenement: 'Événements' };
 const TYPES_LIEN_PERSONNE = [['site', 'Site'], ['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['email', 'E-mail'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['autre', 'Autre']];
 const EXEMPLES_BIO = [
@@ -1140,7 +1264,7 @@ async function vueOrganisation(sous) {
   const r = structuredClone(etat.refs);
   const onglets = h('nav', { class: 'sous-onglets' }, SOUS_ORGA.map(([href, nom]) =>
     h('a', { href, 'data-nav': true, 'aria-current': location.pathname === href ? 'page' : null }, nom)));
-  const vues = { '': orgaProfil, personnes: orgaPersonnes, organisations: orgaOrganisations, tags: orgaTags };
+  const vues = { '': orgaProfil, personnes: orgaPersonnes, organisations: orgaOrganisations, tags: orgaTags, cv: orgaCV };
   return [h('div', { class: 'vh' }, h('h1', {}, 'Organisation')), onglets, h('div', { class: 'st' }, await (vues[sous] || orgaProfil)(r))];
 }
 
@@ -1294,6 +1418,40 @@ function orgaTags(r) {
   }));
 }
 
+/** CV : ce qui n'est pas déjà ailleurs (le reste vient du profil, des expériences et des projets). */
+async function orgaCV(r) {
+  const { reglages: c, cv } = await api('GET', '/api/cv');
+  const projets = r.fiches.filter((f) => f.type === 'projet');
+  const b = h('button', { class: 'btn plein' }, 'Enregistrer');
+  b.onclick = essayer(async () => {
+    b.disabled = true;
+    try { await api('PUT', '/api/cv', c); etat.modifie = false; toast('Enregistré'); rafraichir(); } finally { b.disabled = false; }
+  });
+  const choixProjets = h('div', { class: 'choix' });
+  const majProjets = () => choixProjets.replaceChildren(...projets.map((f) => {
+    const i = c.projets.indexOf(f.slug);
+    return h('button', { type: 'button', 'aria-pressed': String(i >= 0), onclick: () => {
+      if (i >= 0) c.projets.splice(i, 1); else c.projets.push(f.slug);
+      marquer();
+      majProjets();
+    } }, i >= 0 ? `${i + 1}. ` : '', f.titre);
+  }));
+  majProjets();
+  return h('div', { class: 'profil-ed' },
+    h('div', { class: 'vh', style: 'margin:0' }, h('div', {}, h('b', {}, cv.nom), h('div', { class: 'pale' }, cv.fichier)),
+      h('div', { style: 'display:flex;gap:8px' }, h('a', { class: 'btn', href: '/api/cv.pdf', target: '_blank', rel: 'noopener' }, 'Voir le PDF ↗'), b)),
+    champ('Poste recherché', texte(c, 'poste', { placeholder: cv.poste || 'ex. Stage de développement web, avril à juin 2027' })),
+    champ('Téléphone (visible par tous sur le CV en ligne)', texte(c, 'telephone', { placeholder: 'Laisse vide pour ne mettre que l\'e-mail' })),
+    lignes('Langues', c, 'langues', [{ cle: 'langue', libelle: 'Langue' }, { cle: 'niveau', libelle: 'Niveau (ex. B2, courant)', large: '2fr' }], () => ({ langue: '', niveau: '' })),
+    h('div', { class: 'colonne', style: 'gap:6px' }, h('span', { class: 'champ-t' }, 'Savoir-être'), tagsLibres(c, 'qualites')),
+    h('div', { class: 'colonne', style: 'gap:6px' }, h('span', { class: 'champ-t' }, 'Centres d\'intérêt'), tagsLibres(c, 'interets')),
+    h('div', { class: 'colonne', style: 'gap:6px' }, h('span', { class: 'champ-t' }, 'Projets du CV, dans l\'ordre des clics'), choixProjets,
+      h('p', { class: 'pale', style: 'margin:0;font-size:13px' }, c.projets.length ? '' : `Aucun choisi : les 4 premiers de la vitrine et de la liste (${cv.projets.map((x) => x.titre).join(', ')}).`)),
+    h('div', { class: 'aide' },
+      h('p', {}, 'Le reste vient d\'ailleurs : nom, titre et bio du Profil ; formations et stages des fiches Expérience ; langages et outils des tags de tes projets.'),
+      h('p', {}, 'Le PDF est fait pour les logiciels de tri de candidatures : une colonne, du vrai texte, des titres standards, une page. Il est mis à jour à chaque publication, sur myprisme.fr/cv.')));
+}
+
 /** Remplace le contenu de la sous-page sans recharger tout l'espace. */
 function vueRemplacer(el) {
   const zone = document.querySelector('main > .st');
@@ -1302,8 +1460,67 @@ function vueRemplacer(el) {
 
 // --- Partage : sauvegarde, passkeys ---------------------------------------------------------------------
 
+// Sélections partagées : une page /s/<jeton> par sélection, créée à la publication (api/app/selections.py).
+function editerSelection(sel, fiches) {
+  const s = sel ? { ...sel, fiches: [...sel.fiches] } : { titre: '', message: '', expire_le: '', active: true, fiches: [] };
+  const titre = h('input', { type: 'text', value: s.titre, placeholder: 'Pour l\'équipe de…' });
+  const message = h('textarea', { rows: 3, placeholder: 'Un mot d\'accueil (facultatif)' }, s.message);
+  const expire = h('input', { type: 'date', value: s.expire_le || '' });
+  const active = h('input', { type: 'checkbox', checked: s.active });
+  const projets = fiches.filter((f) => f.type === 'projet');
+  const ordre = h('ol', { class: 'choisis' });
+  const montrerOrdre = () => ordre.replaceChildren(...s.fiches.map((slug, i) => h('li', {}, h('span', { class: 'mono pale' }, i + 1),
+    projets.find((p) => p.slug === slug)?.titre || slug)));
+  const cases = h('div', { class: 'cases' }, projets.map((p) => h('label', { class: p.visibilite === 'publique' ? null : 'pale', title: p.visibilite === 'publique' ? null : 'Pas publique : n\'apparaîtra pas' },
+    h('input', { type: 'checkbox', checked: s.fiches.includes(p.slug), onchange: (e) => {
+      s.fiches = e.target.checked ? [...s.fiches, p.slug] : s.fiches.filter((x) => x !== p.slug);
+      montrerOrdre();
+    } }), ' ', p.titre)));
+  montrerOrdre();
+  dialogue(sel ? 'Modifier la sélection' : 'Nouvelle sélection', h('div', { class: 'colonne edit-selection', style: 'gap:12px' },
+    h('label', { class: 'champ' }, h('span', {}, 'Titre'), titre),
+    h('label', { class: 'champ' }, h('span', {}, 'Message'), message),
+    h('div', { style: 'display:flex;gap:16px;align-items:end;flex-wrap:wrap' },
+      h('label', { class: 'champ' }, h('span', {}, 'Expire le'), expire),
+      h('label', { style: 'display:flex;gap:8px;align-items:center;padding-bottom:8px' }, active, 'Active')),
+    h('div', { class: 'champ' }, h('span', {}, 'Projets'), cases),
+    ordre), [
+    (fermer) => h('button', { class: 'btn', onclick: fermer }, 'Annuler'),
+    (fermer) => h('button', { class: 'btn plein', onclick: essayer(async () => {
+      const corps = { titre: titre.value, message: message.value, expire_le: expire.value || null, active: active.checked, fiches: s.fiches };
+      await api(sel ? 'PUT' : 'POST', sel ? `/api/selections/${sel.id}` : '/api/selections', corps);
+      fermer();
+      toast('Enregistré : visible sur le site à la prochaine publication');
+      rafraichir();
+      transition(rendre);
+    }) }, 'Enregistrer'),
+  ]);
+}
+
+function sectionSelections(liste, fiches) {
+  const adresse = (x) => `https://myprisme.fr/s/${x.jeton}`;
+  return h('section', { class: 'section st colonne', style: 'gap:10px' },
+    h('div', { class: 'vh', style: 'margin:0' }, h('h2', { style: 'margin:0' }, 'Sélections'),
+      h('button', { class: 'btn plein', onclick: () => editerSelection(null, fiches) }, 'Nouvelle sélection')),
+    liste.length ? h('ul', { class: 'liste' }, liste.map((x) => h('li', { class: 'selection-l' },
+      h('div', { class: 'depot-t' }, h('b', {}, x.titre),
+        h('span', { class: 'mono pale' }, `${x.fiches.length} projet${x.fiches.length > 1 ? 's' : ''}`,
+          x.expire_le ? ` · ${x.expiree ? 'expirée le' : 'expire le'} ${new Date(x.expire_le + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}` : '',
+          ` · ouverte ${x.ouvertures} fois`)),
+      h('span', { class: 'meta' }, !x.active || x.expiree ? h('span', { class: 'puce brouillon' }, x.expiree ? 'Expirée' : 'Désactivée') : null),
+      h('button', { class: 'btn', onclick: essayer(async () => { await navigator.clipboard.writeText(adresse(x)); toast('Lien copié'); }) }, 'Copier le lien'),
+      h('button', { class: 'lien', onclick: () => editerSelection(x, fiches) }, 'Modifier'),
+      h('button', { class: 'lien danger', onclick: essayer(async () => {
+        if (!confirm(`Supprimer « ${x.titre} » ? Le lien ne marchera plus.`)) return;
+        await api('DELETE', `/api/selections/${x.id}`);
+        toast('Sélection supprimée');
+        transition(rendre);
+      }) }, 'Supprimer'))))
+      : h('p', { class: 'doux' }, 'Quelques projets choisis, à un lien privé : pour une candidature, un recruteur, un jury.'));
+}
+
 async function vuePartage() {
-  const pks = await api('GET', '/api/auth/passkeys');
+  const [pks, sels, fiches] = await Promise.all([api('GET', '/api/auth/passkeys'), api('GET', '/api/selections'), api('GET', '/api/fiches')]);
   const fichier = h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: essayer(async () => {
     const f = fichier.files[0];
     if (!f || !confirm('Remplacer tout le contenu par celui de ce fichier ? (Une sauvegarde de l\'état actuel est conseillée avant.)')) return;
@@ -1314,6 +1531,7 @@ async function vuePartage() {
   }) });
   return [
     h('div', { class: 'vh' }, h('h1', {}, 'Partage')),
+    sectionSelections(sels, fiches),
     h('section', { class: 'section st colonne', style: 'gap:10px' }, h('h2', {}, 'Sauvegarde'),
       h('p', { class: 'doux' }, 'Tout le contenu en JSON, brouillons compris. Le fichier se réimporte ici.'),
       h('div', { style: 'display:flex;gap:8px' }, h('a', { class: 'btn', href: '/api/sauvegarde', download: 'portfolio-sauvegarde.json' }, 'Télécharger'),

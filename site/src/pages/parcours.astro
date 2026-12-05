@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { experiences, organisations, groupes, projets, date } from '../lib/contenu';
+import { experiences, organisations, groupes, projets, date, u } from '../lib/contenu';
 
 const org = (id?: string) => organisations.find((o) => o.id === id);
 const orgDuGroupe = (slug: string): string | undefined => {
@@ -46,7 +46,7 @@ lignes.sort((a, b) => b.tri.localeCompare(a.tri));
             {l.sous && <span>{l.sous}</span>}
             {l.texte && <span>{l.texte}</span>}
             {l.projets.length > 0 && (
-              <div class="projs">{l.projets.map((p) => <a href={`/projets/${p.slug}`}>{p.titre}</a>)}</div>
+              <div class="projs">{l.projets.map((p) => <a href={u(`/projets/${p.slug}`)}>{p.titre}</a>)}</div>
             )}
           </div>
         </li>

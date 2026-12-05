@@ -13,7 +13,7 @@ import subprocess
 import threading
 from datetime import datetime
 
-from . import config, donnees
+from . import apercu, config, cv, donnees
 from .base import base
 
 _verrou = threading.Lock()
@@ -44,14 +44,17 @@ def _publier(idp: int):
         contenu.write_text(json.dumps(donnees.exporter(c), ensure_ascii=False, indent=2), encoding='utf-8')
         dist = config.SOURCE_SITE / 'dist'
         shutil.rmtree(dist, ignore_errors=True)
-        r = subprocess.run('npm run build', shell=True, cwd=config.SOURCE_SITE, capture_output=True, text=True, encoding='utf-8', errors='replace',
-                           env={**os.environ, 'CONTENU_JSON': str(contenu), 'NO_COLOR': '1', 'FORCE_COLOR': '0'}, timeout=900)
+        with apercu.construction:
+            r = subprocess.run('npm run build', shell=True, cwd=config.SOURCE_SITE, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                               env={**os.environ, 'CONTENU_JSON': str(contenu), 'NO_COLOR': '1', 'FORCE_COLOR': '0'}, timeout=900)
         journal.append((r.stdout or '')[-3000:] + (r.stderr or '')[-2000:])
         # sous Windows, Node peut planter en quittant alors que le build a réussi : on juge sur le résultat
         if not (dist / 'index.html').exists() or not (dist / '404.html').exists():
             raise RuntimeError('le build n\'a pas produit le site')
         cible = config.VERSIONS / version
         shutil.copytree(dist, cible)
+        export = json.loads(contenu.read_text(encoding='utf-8'))
+        (cible / export['cv']['fichier']).write_bytes(cv.pdf(export['cv']))
         # seuls les médias utilisés par le contenu publié sortent ; liens durs : pas de copie en double
         (cible / 'medias').mkdir(exist_ok=True)
         texte = contenu.read_text(encoding='utf-8')

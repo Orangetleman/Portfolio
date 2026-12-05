@@ -6,6 +6,8 @@ const contenu = resolve(process.env.CONTENU_JSON ?? '../data/contenu.json');
 
 export default defineConfig({
   site: 'https://myprisme.fr',
+  // « /apercu » quand l'admin construit l'aperçu (servi sous admin.myprisme.fr/apercu/)
+  base: process.env.BASE_SITE ?? '/',
   trailingSlash: 'never',
   build: { format: 'directory' },
   prefetch: { prefetchAll: true },

@@ -1,5 +1,9 @@
 import brut from '@contenu';
 
+/** Préfixe des adresses : « / » en ligne, « /apercu » pour l'aperçu de l'admin. */
+export const B = import.meta.env.BASE_URL.replace(/\/$/, '');
+export const u = (chemin: string) => B + chemin;
+
 const d: any = brut;
 
 /** Un texte à remplir (« A_ECRIRE », « A_FOURNIR ») ne s'affiche jamais. */
@@ -24,6 +28,7 @@ export function annee(p: any): string {
 }
 
 export const moi = d.moi;
+export const cv = d.cv;
 export const personnes: any[] = d.personnes;
 export const organisations: any[] = d.organisations;
 export const experiences: any[] = d.experiences;
@@ -31,8 +36,10 @@ export const groupes: any[] = d.groupes;
 export const passions: any[] = d.passions;
 const tags: any[] = d.tags;
 
-export const projets: any[] = [...d.projets].sort((a, b) => (b.debut ?? '').localeCompare(a.debut ?? ''));
+// dans l'ordre choisi dans l'admin (glisser-déposer dans Contenu)
+export const projets: any[] = d.projets;
 export const projet = (slug: string) => projets.find((p) => p.slug === slug);
+export const selections: any[] = d.selections ?? [];
 
 export const ORDRE_ONGLETS: string[] = d.onglets;
 

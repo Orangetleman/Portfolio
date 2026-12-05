@@ -7,7 +7,7 @@ set -euo pipefail
 HOTE="${1:-myprism@myprism.local}"
 
 tar -cf - --exclude=node_modules --exclude=dist --exclude=.astro --exclude=.venv --exclude='local.db*' \
-  --exclude=site/public/apercus --exclude=__pycache__ --exclude=.pytest_cache --exclude=api/versions \
+  --exclude=site/public/apercus --exclude=__pycache__ --exclude=.pytest_cache --exclude=api/versions --exclude=api/apercu-site --exclude=api/apercu-contenu.json \
   site apercus api db data deploy \
   | ssh "$HOTE" "mkdir -p /srv/portfolio/source && tar -C /srv/portfolio/source -xf - && bash /srv/portfolio/source/deploy/pi/installer.sh"
 echo "code à jour. Pour reconstruire le site avec : bouton Publier de l'admin."

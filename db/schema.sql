@@ -297,7 +297,9 @@ CREATE TABLE visite (
   horodatage   TEXT NOT NULL DEFAULT (datetime('now')),
   chemin       TEXT NOT NULL,
   referent     TEXT,                    -- domaine seulement, jamais l'URL complète
-  id_selection INTEGER REFERENCES selection(id_selection) ON DELETE SET NULL
+  id_selection INTEGER REFERENCES selection(id_selection) ON DELETE SET NULL,
+  visiteur     TEXT,                    -- empreinte dont le sel change chaque jour (voir api/app/stats.py)
+  appareil     TEXT
 );
 
 CREATE TABLE passkey (

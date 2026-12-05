@@ -26,3 +26,7 @@ api/local.db*
 api/versions/
 api/actuel
 api/medias/
+
+# aperçu en direct de l'admin (construit localement)
+api/apercu-site/
+api/apercu-contenu.json

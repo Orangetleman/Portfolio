@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Projet from '../components/Projet.astro';
-import { moi, projets, enCours, rempli, date, lien } from '../lib/contenu';
+import { moi, projets, enCours, rempli, date, lien, u } from '../lib/contenu';
 
 const actuels = projets.filter(enCours);
 
@@ -17,7 +17,7 @@ try {
     const depots: any[] = await rep.json();
     for (const d of depots) {
       const p = projets.find((x) => (x.liens ?? []).some((l: any) => l.type === 'github' && l.url.toLowerCase() === d.html_url.toLowerCase()));
-      if (p) activite.push({ quand: d.pushed_at, titre: p.titre, href: `/projets/${p.slug}`, depot: d.name });
+      if (p) activite.push({ quand: d.pushed_at, titre: p.titre, href: u(`/projets/${p.slug}`), depot: d.name });
     }
     activite = activite.slice(0, 6);
   }
@@ -38,9 +38,10 @@ const github = lien(moi, 'github');
         <p class="r">{moi.titre}</p>
         {rempli(moi.bio) && <p class="r">{moi.bio}</p>}
         <div class="pils">
-          <a class="pil dispo" href="/contact">{moi.disponibilite}</a>
+          <a class="pil dispo" href={u('/contact')}>{moi.disponibilite}</a>
           <span class="pil">{moi.ville}</span>
           {github && <a class="pil" href={github}>GitHub</a>}
+          <a class="pil" href={u('/cv')}>CV</a>
         </div>
       </div>
     </section>
