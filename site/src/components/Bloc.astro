@@ -72,20 +72,59 @@ function youtube(url: string): string | null {
 )}
 
 <script>
-  // Fenêtre d'un jeu : la jaquette glisse jusqu'à la fenêtre et en revient (voir docs/direction-artistique.md).
-  const doux = () => document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const passer = (de: HTMLElement | null, vers: HTMLElement | null, changer: () => void) => {
-    if (!doux() || !de || !vers) return changer();
-    de.style.viewTransitionName = 'jeu-jaq';
-    const vt = document.startViewTransition(() => { de.style.viewTransitionName = ''; vers.style.viewTransitionName = 'jeu-jaq'; changer(); });
-    vt.finished.finally(() => { vers.style.viewTransitionName = ''; });
-  };
+  // Fenêtre d'un jeu : elle s'ouvre depuis la jaquette et s'y referme (voir docs/direction-artistique.md).
+  // La fenêtre est découpée (clip-path) au rectangle de la jaquette puis s'agrandit ; l'image suit.
+  const EASE = 'cubic-bezier(.2,.7,.2,1)';
+  const doux = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function deplier(d: HTMLDialogElement, source: HTMLElement, image: HTMLElement, sens: 1 | -1) {
+    const a = source.getBoundingClientRect(), r = d.getBoundingClientRect(), b = image.getBoundingClientRect();
+    // l'image couvre la jaquette (même si leurs proportions diffèrent), centrée sur elle
+    const s = Math.max(a.width / b.width, a.height / b.height);
+    const dx = a.left + a.width / 2 - (b.left + (b.width * s) / 2), dy = a.top + a.height / 2 - (b.top + (b.height * s) / 2);
+    const depuis = {
+      clip: `inset(${a.top - r.top}px ${r.right - a.right}px ${r.bottom - a.bottom}px ${a.left - r.left}px round 10px)`,
+      img: `translate(${dx}px, ${dy}px) scale(${s})`,
+    };
+    const vers = { clip: 'inset(0px 0px 0px 0px round 18px)', img: 'translate(0px, 0px) scale(1)' };
+    const [x, y] = sens > 0 ? [depuis, vers] : [vers, depuis];
+    const o = { duration: sens > 0 ? 460 : 340, easing: EASE, fill: 'forwards' as FillMode };
+    const corps = d.querySelector<HTMLElement>('.jeu-corps')!;
+    corps.animate(sens > 0 ? [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }]
+      : [{ opacity: 1 }, { opacity: 0 }], { ...o, fill: 'both', duration: sens > 0 ? 360 : 160, delay: sens > 0 ? 160 : 0 });
+    image.animate([{ transform: x.img, transformOrigin: '0 0' }, { transform: y.img, transformOrigin: '0 0' }], o);
+    d.style.overflow = 'visible'; // la jaquette peut être hors de la fenêtre au départ
+    const fin = d.animate([{ clipPath: x.clip }, { clipPath: y.clip }], o).finished;
+    // onglet en arrière-plan : les animations y sont gelées, on n'attend pas plus que leur durée
+    return Promise.race([fin, new Promise((r) => setTimeout(r, o.duration + 150))]).finally(() => { d.style.overflow = ''; });
+  }
   document.addEventListener('astro:page-load', () => {
     for (const b of document.querySelectorAll<HTMLButtonElement>('.ouvre-jeu')) {
       const d = b.nextElementSibling as HTMLDialogElement;
-      const jaqB = b.querySelector<HTMLElement>('.jaq'), jaqD = d.querySelector<HTMLElement>('.jeu-jaq');
-      const fermer = () => passer(jaqD, jaqB, () => d.close());
-      b.onclick = () => passer(jaqB, jaqD, () => d.showModal());
+      const jaqB = b.querySelector<HTMLElement>('.jaq')!, jaqD = d.querySelector<HTMLElement>('.jeu-jaq')!;
+      let occupe = false;
+      b.onclick = async () => {
+        if (occupe) return;
+        d.showModal();
+        if (!doux()) return;
+        occupe = true;
+        jaqB.style.visibility = 'hidden';
+        await deplier(d, jaqB, jaqD, 1);
+        d.getAnimations({ subtree: true }).forEach((x) => x.cancel());
+        occupe = false;
+      };
+      const fermer = async () => {
+        if (occupe || !d.open) return;
+        if (doux()) {
+          occupe = true;
+          jaqB.style.visibility = 'hidden';
+          await deplier(d, jaqB, jaqD, -1);
+        }
+        d.close();
+        d.getAnimations({ subtree: true }).forEach((x) => x.cancel());
+        jaqB.style.visibility = '';
+        occupe = false;
+      };
+      d.onclose = () => { jaqB.style.visibility = ''; };
       d.querySelector<HTMLButtonElement>('.ferme-jeu')!.onclick = fermer;
       d.oncancel = (ev) => { ev.preventDefault(); fermer(); };
       d.onclick = (ev) => { if (ev.target === d) fermer(); }; // clic sur le fond
