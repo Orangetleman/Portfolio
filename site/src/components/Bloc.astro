@@ -3,6 +3,7 @@
 import { t } from '../lib/i18n';
 import Galerie from './Galerie.astro';
 import { rempli } from '../lib/contenu';
+import Jeu from './Jeu.astro';
 interface Props { b: any }
 const { b } = Astro.props;
 const elements = b.type === 'collection'
@@ -52,31 +53,44 @@ function youtube(url: string): string | null {
   <div class="coll">
     {favori && (
       <div class="fav">
-        <div class="jaq">{image(favori) ? <img src={favori.image} alt={favori.titre} loading="lazy" /> : <span>{favori.titre[0]}</span>}</div>
+        <Jeu e={favori} titreVisible={false} />
         <div>
           <span class="mono">{t('Favori')}</span>
           <b>{rempli(favori.url) ? <a href={favori.url} target="_blank" rel="noopener">{favori.titre}</a> : favori.titre}</b>
           {rempli(favori.texte) && <p>{favori.texte}</p>}
           {favori.tags?.length > 0 && <div class="tags">{favori.tags.map((t: string) => <span class="tag">{t}</span>)}</div>}
+          {rempli(favori.url) && /steampowered|steamcommunity/.test(favori.url) && <a class="btn-jeu steam" href={favori.url} target="_blank" rel="noopener">{t('Voir sur Steam ↗')}</a>}
         </div>
       </div>
     )}
     {autres.length > 0 && (
       <ul class="jaqs">
-        {autres.map((e: any) => {
-          const corps = <>
-            <div class="jaq">{image(e) ? <img src={e.image} alt="" loading="lazy" /> : <span>{e.titre[0]}</span>}</div>
-            <b>{e.titre}</b>
-            {rempli(e.texte) && <span class="bulle">{e.texte}</span>}
-          </>;
-          return <li title={e.titre}>{rempli(e.url) ? <a href={e.url} target="_blank" rel="noopener">{corps}</a> : corps}</li>;
-        })}
+        {autres.map((e: any) => <li><Jeu e={e} /></li>)}
       </ul>
     )}
   </div>
 )}
 
 <script>
+  // Fenêtre d'un jeu : la jaquette glisse jusqu'à la fenêtre et en revient (voir docs/direction-artistique.md).
+  const doux = () => document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const passer = (de: HTMLElement | null, vers: HTMLElement | null, changer: () => void) => {
+    if (!doux() || !de || !vers) return changer();
+    de.style.viewTransitionName = 'jeu-jaq';
+    const vt = document.startViewTransition(() => { de.style.viewTransitionName = ''; vers.style.viewTransitionName = 'jeu-jaq'; changer(); });
+    vt.finished.finally(() => { vers.style.viewTransitionName = ''; });
+  };
+  document.addEventListener('astro:page-load', () => {
+    for (const b of document.querySelectorAll<HTMLButtonElement>('.ouvre-jeu')) {
+      const d = b.nextElementSibling as HTMLDialogElement;
+      const jaqB = b.querySelector<HTMLElement>('.jaq'), jaqD = d.querySelector<HTMLElement>('.jeu-jaq');
+      const fermer = () => passer(jaqD, jaqB, () => d.close());
+      b.onclick = () => passer(jaqB, jaqD, () => d.showModal());
+      d.querySelector<HTMLButtonElement>('.ferme-jeu')!.onclick = fermer;
+      d.oncancel = (ev) => { ev.preventDefault(); fermer(); };
+      d.onclick = (ev) => { if (ev.target === d) fermer(); }; // clic sur le fond
+    }
+  });
   // Rien n'est demandé à YouTube avant le clic : ni cookie, ni requête.
   document.addEventListener('astro:page-load', () => {
     for (const el of document.querySelectorAll<HTMLElement>('.yt[data-id]')) {

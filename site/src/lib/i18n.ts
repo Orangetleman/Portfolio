@@ -20,7 +20,7 @@ const EN: Record<string, string> = {
   'né de': 'born from',
   // sections
   'Lire la vidéo': 'Play video', 'YouTube, chargé seulement au clic': 'YouTube, loaded only when you click',
-  'Voir la vidéo ↗': 'Watch the video ↗', Favori: 'Favourite',
+  'Voir la vidéo ↗': 'Watch the video ↗', Favori: 'Favourite', 'Voir sur Steam ↗': 'View on Steam ↗', Fermer: 'Close',
   // contact et CV
   'E-mail': 'Email', 'page web et PDF': 'web page and PDF', 'Télécharger le PDF': 'Download the PDF',
   Profil: 'Profile', Formation: 'Education', 'Expérience professionnelle': 'Work experience', Compétences: 'Skills',

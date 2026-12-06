@@ -1,0 +1,28 @@
+---
+// Un élément de collection (jeu, livre…) : sa jaquette ouvre une fenêtre avec le détail et son lien.
+import { t } from '../lib/i18n';
+import { rempli } from '../lib/contenu';
+interface Props { e: any; titreVisible?: boolean }
+const { e, titreVisible = true } = Astro.props;
+const image = rempli(e.image) ? e.image : null;
+const url = rempli(e.url) ? e.url : null;
+const steam = url && /store\.steampowered\.com|steamcommunity\.com/.test(url);
+const lien = url ? (steam ? t('Voir sur Steam ↗') : `${new URL(url).host.replace(/^www\./, '')} ↗`) : null;
+---
+<button type="button" class="ouvre-jeu" aria-haspopup="dialog" title={e.titre}>
+  <div class="jaq">{image ? <img src={image} alt="" loading="lazy" /> : <span>{e.titre[0]}</span>}</div>
+  {titreVisible && <b>{e.titre}</b>}
+  {titreVisible && rempli(e.texte) && <span class="bulle">{e.texte}</span>}
+</button>
+<dialog class="jeu" aria-label={e.titre}>
+  <div class="jeu-jaq">{image ? <img src={image} alt="" /> : <span>{e.titre[0]}</span>}</div>
+  <div class="jeu-corps">
+    <h3>{e.titre}</h3>
+    {rempli(e.texte) && <p>{e.texte}</p>}
+    {e.tags?.length > 0 && <div class="tags">{e.tags.map((x: string) => <span class="tag">{x}</span>)}</div>}
+    <div class="jeu-actions">
+      {url && <a class:list={['btn-jeu', { steam }]} href={url} target="_blank" rel="noopener">{lien}</a>}
+      <button type="button" class="ferme-jeu">{t('Fermer')}</button>
+    </div>
+  </div>
+</dialog>
