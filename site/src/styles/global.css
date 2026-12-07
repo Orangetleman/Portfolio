@@ -4,17 +4,19 @@
 @font-face{font-family:"PF Texte";font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"PF Texte";font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
 
-/* Ambiance Nuit (docs/direction-artistique.md) */
+/* Ambiance Automne (docs/direction-artistique.md) : base prune, orange vif, feuilles orange, corail, bleu et violet */
 :root{color-scheme:light dark;
---fond:light-dark(#f5f3fa,#0d0a16);--surface:light-dark(#fff,#141020);--surface2:light-dark(#ebe7f4,#1c1729);
---ligne:light-dark(#ddd7ea,#272035);--ligne2:light-dark(#c4bbd9,#3a3150);
---texte:light-dark(#151024,#f0ecfa);--doux:light-dark(#4b4462,#aaa0c4);--pale:light-dark(#6c6485,#756b90);
---accent:light-dark(#c2410c,#ff7a2e);
+--fond:light-dark(#efe7ea,#100a12);--surface:light-dark(#faf5f7,#190f1a);--surface2:light-dark(#e4d8dd,#221624);
+--ligne:light-dark(#d9cad1,#30202f);--ligne2:light-dark(#c1abb6,#47304a);
+--texte:light-dark(#1e1220,#f7edf1);--doux:light-dark(#57414f,#c8b1c0);--pale:light-dark(#7a6372,#957c92);
+--accent:light-dark(#c2410c,#ff6a1a);
+--f-orange:light-dark(#e8590c,#ff7a1f);--f-corail:light-dark(#d6364f,#ff5a6e);--f-bleu:light-dark(#2f6fe4,#4d8dff);
+--f-violet:light-dark(#6a45c9,#9370f0);--f-or:light-dark(#d98a00,#ffb52e);
 --titre:"PF Titre",system-ui,sans-serif;--texte-f:"PF Texte",system-ui,sans-serif;--mono:"PF Mono",ui-monospace,monospace;
 --ease:cubic-bezier(.2,.7,.2,1);--pad:clamp(16px,4vw,48px)}
 *{box-sizing:border-box;min-width:0}
 html{scrollbar-gutter:stable}
-body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.6 var(--texte-f);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+body{margin:0;background:radial-gradient(900px 340px at 78% -140px,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%) no-repeat,var(--fond);color:var(--texte);font:16px/1.6 var(--texte-f);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
 a{color:inherit}
 h1,h2,h3{font-family:var(--titre);font-weight:650;letter-spacing:-.02em;margin:0;text-wrap:balance}
 p{margin:0}
@@ -32,7 +34,7 @@ img{max-width:100%;display:block}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--pad);
  border-bottom:1px solid var(--ligne);background:color-mix(in srgb,var(--fond) 88%,transparent);backdrop-filter:blur(12px)}
 .marque{padding:16px 0;font-family:var(--titre);font-weight:650;font-size:18px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
-.marque i{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);margin-right:10px;vertical-align:1px;transition:transform .5s var(--ease)}
+.marque i{display:inline-block;width:9px;height:13px;border-radius:0 100% 0 100%;rotate:35deg;background:linear-gradient(135deg,var(--f-or),var(--accent) 55%,var(--f-corail));margin-right:10px;vertical-align:1px;transition:transform .5s var(--ease)}
 .marque:hover i{transform:rotate(45deg)}
 .onglets{display:flex;gap:2px}
 .onglet{position:relative;padding:20px 12px;font-size:15px;color:var(--doux);text-decoration:none;transition:color .2s}
@@ -354,3 +356,21 @@ dialog.jeu[open]::backdrop{opacity:1}
 .langue{flex:none;display:grid;place-items:center;height:36px;padding:0 10px;border:1px solid var(--ligne2);border-radius:10px;color:var(--doux);font:600 12px/1 var(--mono,ui-monospace),monospace;letter-spacing:.06em;text-decoration:none;transition:color .2s,border-color .2s}
 .langue:hover{color:var(--texte);border-color:var(--accent)}
 .reglages-top{display:flex;gap:8px;align-items:center}
+
+/* feuilles qui traversent la page (composant Feuilles) */
+.feuilles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+main,.pied{position:relative;z-index:1}
+.feuilles i{position:absolute;top:-60px;left:var(--x);width:var(--t);opacity:.5;animation:tombe var(--d) linear var(--r) infinite}
+.feuilles svg{display:block;width:100%;fill:currentColor;animation:balance calc(var(--d)/4) ease-in-out var(--r) infinite alternate}
+@keyframes tombe{0%{transform:translate(0,0)}100%{transform:translate(var(--dx),calc(100vh + 120px))}}
+@keyframes balance{0%{transform:rotate(-35deg) translateX(-14px)}100%{transform:rotate(40deg) translateX(14px)}}
+@media (prefers-reduced-motion:reduce){.feuilles{display:none}}
+
+/* couronne de feuilles autour de la photo (accueil) */
+.av-cadre{position:relative;flex:none}
+.couronne{position:absolute;inset:-18px;width:calc(100% + 36px);height:calc(100% + 36px);z-index:1;pointer-events:none;overflow:visible}
+.couronne use{transform-box:fill-box;transform-origin:50% 100%;animation:frisson 3.6s ease-in-out infinite alternate}
+.couronne use:nth-child(2n){animation-duration:4.4s;animation-delay:-1.2s}
+.couronne use:nth-child(3n){animation-duration:5.1s;animation-delay:-2.3s}
+@keyframes frisson{from{rotate:-7deg}to{rotate:7deg}}
+@media (prefers-reduced-motion:reduce){.couronne use{animation:none}}

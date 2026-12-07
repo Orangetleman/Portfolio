@@ -1,0 +1,25 @@
+---
+// Feuilles d'automne qui traversent la page, derrière le contenu (docs/direction-artistique.md).
+// Positions fixées au build : même rendu à chaque visite, rien de calculé côté client.
+const COULEURS = ['var(--f-orange)', 'var(--f-corail)', 'var(--f-bleu)', 'var(--f-violet)', 'var(--f-or)', 'var(--f-orange)', 'var(--f-bleu)'];
+const feuilles = COULEURS.map((c, i) => ({
+  c,
+  x: (i * 37 + 8) % 100,               // départ horizontal (%)
+  taille: 14 + ((i * 7) % 4) * 5,      // px
+  duree: 17 + ((i * 5) % 7) * 2,       // s
+  retard: -((i * 11) % 19),            // déjà en route au chargement
+  derive: 80 + ((i * 13) % 5) * 30,    // dérive latérale (px)
+  forme: i % 2,
+}));
+---
+<div class="feuilles" aria-hidden="true" transition:persist="feuilles">
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="feuille-0" viewBox="-12 -24 24 48"><path d="M0-23C9-14 10 8 0 23-10 8-9-14 0-23Z"/><path d="M0-20V22" stroke="#0003" stroke-width="1.2" fill="none"/></symbol>
+    <symbol id="feuille-1" viewBox="-12 -24 24 48"><path d="M0-23C4-16 11-12 8-4 12 0 9 9 4 10 6 16 2 21 0 23-2 21-6 16-4 10-9 9-12 0-8-4-11-12-4-16 0-23Z"/><path d="M0-20V22" stroke="#0003" stroke-width="1.2" fill="none"/></symbol>
+  </svg>
+  {feuilles.map((f) => (
+    <i style={`--x:${f.x}%;--t:${f.taille}px;--d:${f.duree}s;--r:${f.retard}s;--dx:${f.derive}px;color:${f.c}`}>
+      <svg viewBox="-12 -24 24 48"><use href={`#feuille-${f.forme}`} /></svg>
+    </i>
+  ))}
+</div>

@@ -29,19 +29,29 @@ Les tons crème, brun et ocre, avec des titres en serif, font « site généré 
 portfolio les écarte : base neutre et froide, titres en grotesque, et chaque projet arrive avec
 sa couleur et son aperçu.
 
-Ambiance retenue : **Nuit** (choisie le 5 décembre 2026), dérivée d'Industrialist.
+Ambiance retenue : **Automne** (8 décembre 2026), tirée du thème Discord de Christophe
+(« Brise automnale », « Feuillage d'automne », « Matin couleur d'automne ») : une bannière orange
+vif traversée de feuilles orange, corail, bleues et violettes. Elle remplace Nuit. Base prune
+(ni brun ni crème), titres toujours en grotesque.
 
 | Jeton | Sombre | Clair |
 |---|---|---|
-| fond | `#0d0a16` | `#f5f3fa` |
-| surface | `#141020` | `#ffffff` |
-| surface 2 | `#1c1729` | `#ebe7f4` |
-| ligne | `#272035` | `#ddd7ea` |
-| ligne forte | `#3a3150` | `#c4bbd9` |
-| texte | `#f0ecfa` | `#151024` |
-| texte doux | `#aaa0c4` | `#4b4462` |
-| texte pâle | `#756b90` | `#6c6485` |
-| accent (orange) | `#ff7a2e` | `#c2410c` |
+| fond | `#100a12` | `#efe7ea` |
+| surface | `#190f1a` | `#faf5f7` |
+| surface 2 | `#221624` | `#e4d8dd` |
+| ligne | `#30202f` | `#d9cad1` |
+| ligne forte | `#47304a` | `#c1abb6` |
+| texte | `#f7edf1` | `#1e1220` |
+| texte doux | `#c8b1c0` | `#57414f` |
+| texte pâle | `#957c92` | `#7a6372` |
+| accent (orange) | `#ff6a1a` | `#c2410c` |
+
+Feuilles (décor seulement, jamais pour du texte) : orange `#ff7a1f`, corail `#ff5a6e`,
+bleu `#4d8dff`, violet `#9370f0`, or `#ffb52e` (versions plus foncées en clair).
+
+Signature : quelques feuilles traversent lentement la page derrière le contenu, une couronne de
+feuilles qui frémit autour de la photo, une lueur orange en haut de page, et une feuille comme
+marque et favicon. Comme sur Discord, l'animation reste discrète et en boucle lente.
 
 Le mode suit le système.
 

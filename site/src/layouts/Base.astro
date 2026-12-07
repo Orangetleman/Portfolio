@@ -4,6 +4,7 @@ import '../styles/global.css';
 import { cssApercus } from '../lib/apercus';
 import { B, moi, ORDRE_ONGLETS, u } from '../lib/contenu';
 import { EN_ANGLAIS, LANGUE, t } from '../lib/i18n';
+import Feuilles from '../components/Feuilles.astro';
 
 interface Props { titre?: string; description?: string; onglet?: string; prive?: boolean }
 const { titre, description = moi.titre, onglet, prive = false } = Astro.props;
@@ -54,6 +55,7 @@ const glisse = {
   <ClientRouter />
 </head>
 <body>
+  <Feuilles />
   <header class="top" transition:name="entete" transition:animate="none">
     <a class="marque" href={u('/')}><i></i>{nom}</a>
     <nav class="onglets" aria-label={t('Sections')}>
