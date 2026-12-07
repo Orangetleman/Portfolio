@@ -12,7 +12,9 @@ cd $S/api
 .venv/bin/pip install -q -r requirements.txt
 
 mkdir -p /srv/portfolio/data /srv/portfolio/sauvegardes /srv/portfolio/versions
-sudo install -m644 $S/deploy/pi/portfolio-api.env /etc/portfolio-api.env
+tr -d '' < $S/deploy/pi/portfolio-api.env | sudo tee /etc/portfolio-api.env > /dev/null
+# les secrets (clé DeepL…) vivent à part : le déploiement ne les touche jamais
+sudo touch /etc/portfolio-secrets.env && sudo chmod 600 /etc/portfolio-secrets.env
 sudo install -m644 $S/deploy/pi/portfolio-api.service $S/deploy/pi/portfolio-sauvegarde.service $S/deploy/pi/portfolio-sauvegarde.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 

@@ -21,7 +21,7 @@ En réseau local, le site répond aussi sur http://myprism.local:8093.
 - Code dans `/srv/portfolio/source` (le dépôt, sans `node_modules` ni `.venv`), base dans
   `/srv/portfolio/data/portfolio.db`, sauvegardes chaque nuit dans `/srv/portfolio/sauvegardes`
   (14 gardées, `portfolio-sauvegarde.timer`).
-- Service `portfolio-api` (uvicorn sur 127.0.0.1:8094), réglages dans `/etc/portfolio-api.env`.
+- Service `portfolio-api` (uvicorn sur 127.0.0.1:8094), réglages dans `/etc/portfolio-api.env` (réécrit à chaque déploiement), secrets dans `/etc/portfolio-secrets.env` (jamais touché).
 - Tunnel : `admin.myprisme.fr` → `http://localhost:8094`. DNS : CNAME `admin` vers le même tunnel.
 - **Publier** dans l'admin : export de la base, build Astro sur le Pi, nouvelle version dans
   `versions/`, bascule du lien `actuel`. Les 5 dernières versions sont gardées.

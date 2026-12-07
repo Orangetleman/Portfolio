@@ -199,7 +199,7 @@ async def enregistrer_lot(request: Request):
 def _deepl(textes: list[str]) -> list[str]:
     cle = os.environ.get('DEEPL_CLE', '').strip()
     if not cle:
-        raise HTTPException(400, 'Pas de clé DeepL : ajoute DEEPL_CLE dans /etc/portfolio-api.env.')
+        raise HTTPException(400, 'Pas de clé DeepL : ajoute DEEPL_CLE dans /etc/portfolio-secrets.env.')
     hote = 'api-free.deepl.com' if cle.endswith(':fx') else 'api.deepl.com'
     sortie = []
     for i in range(0, len(textes), 50):  # 50 textes au plus par requête

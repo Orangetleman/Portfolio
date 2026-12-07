@@ -7,6 +7,7 @@ User=myprism
 Group=myprism
 WorkingDirectory=/srv/portfolio/source/api
 EnvironmentFile=/etc/portfolio-api.env
+EnvironmentFile=-/etc/portfolio-secrets.env
 Environment=PATH=/srv/portfolio/source/api/.venv/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/srv/portfolio/source/api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8094 --proxy-headers --no-server-header
 Restart=on-failure
