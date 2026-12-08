@@ -1,6 +1,6 @@
 ---
 // Rafale : quand la page change, quelques feuilles peintes traversent la bannière dans le sens du mouvement
-// et les bouquets plient. Le vent n'existe que quand quelque chose bouge (docs/direction-artistique.md).
+// et les branches de la bannière plient sous le même vent (lib/vent.ts). Le vent n'existe que quand quelque chose bouge (docs/direction-artistique.md).
 import { u } from '../lib/contenu';
 const MODELES = Array.from({ length: 8 }, (_, i) => u(`/peint/vol-${i}.webp`));
 ---
@@ -28,6 +28,8 @@ const MODELES = Array.from({ length: 8 }, (_, i) => u(`/peint/vol-${i}.webp`));
     html.classList.remove('rafale', 'rafale-v');
     void html.offsetWidth;
     html.classList.add(classe);
+    // le même vent fait plier les branches de la bannière (lib/vent.ts)
+    (window as any).vent?.souffle(axe === 'x' ? -sens : 0, axe === 'y' ? -sens : 0);
     clearTimeout((rafale as any).fin);
     (rafale as any).fin = setTimeout(() => html.classList.remove(classe), 1600);
     for (let i = 0; i < combien; i++) {

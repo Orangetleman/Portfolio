@@ -393,29 +393,9 @@ html[data-ban=haute]{--hb:340px}
 /* traînées de lumière que la brise déplace */
 .ban-brise{position:absolute;inset:-30% -20%;background:linear-gradient(104deg,transparent 28%,#ffffff30 38%,transparent 46%,transparent 60%,#ffffff22 67%,transparent 74%);filter:blur(10px);animation:brise 16s ease-in-out infinite alternate}
 @keyframes brise{from{transform:translateX(-10%)}to{transform:translateX(10%)}}
-/* bouquets peints (outils/peintre.html) : un lavis qui respire, deux plans de branches qui ondulent chacun à son rythme */
-.ban-coin{position:absolute;top:0;pointer-events:none}
-.ban-coin img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
-.ban-droite{right:0;width:min(920px,70vw);aspect-ratio:920/400;--o:100% 0;--g:1}
-.ban-gauche{left:0;width:min(440px,32vw);aspect-ratio:440/260;--o:0 0;--g:-1}
-.ban-coin img{transform-origin:var(--o)}
-.ban-coin .a{animation:balance 7.5s ease-in-out infinite}
-.ban-coin .b{animation:balance 9.5s ease-in-out -4s infinite}
-.ban-coin .fond{animation:respire 13s ease-in-out infinite alternate}
-@keyframes balance{0%,100%{transform:rotate(0)}40%{transform:rotate(calc(var(--g) * 1.3deg))}75%{transform:rotate(calc(var(--g) * -.8deg))}}
-@keyframes respire{to{transform:scale(1.035) translate(calc(var(--g) * -8px),5px)}}
-/* la rafale : les branches plient dans le sens du vent, le lavis est soufflé puis revient */
-.rafale .ban-coin .a,.rafale .ban-coin .b{animation:plie 1.6s var(--ease)}
-.rafale .ban-coin .b{animation-delay:.08s}
-.rafale .ban-coin .fond{animation:souffle-lavis 1.6s var(--ease)}
+/* bouquets vivants : un canvas piloté par lib/vent.ts (plus haut que la bannière, qui le rogne) */
+.ban-vive{position:absolute;left:0;top:0;width:100%;height:420px;pointer-events:none}
 .rafale .couronne{animation:frisson 1.2s var(--ease)}
-/* vent vertical (on parcourt la page) : les branches se soulèvent ou s'abaissent */
-.rafale-v .ban-coin .a,.rafale-v .ban-coin .b{animation:souleve 1.6s var(--ease)}
-.rafale-v .ban-coin .b{animation-delay:.08s}
-@keyframes souleve{30%{transform:translateY(calc(var(--sens,1) * -8px)) rotate(calc(var(--sens,1) * var(--g) * -3deg))}65%{transform:translateY(calc(var(--sens,1) * 3px)) rotate(calc(var(--sens,1) * var(--g) * 1deg))}}
-/* vent vers la gauche (--sens 1) : rotation positive autour du coin d'attache, le bas des branches part à gauche */
-@keyframes plie{25%{transform:rotate(calc(var(--sens,1) * 5deg)) skewX(calc(var(--sens,1) * -3deg))}60%{transform:rotate(calc(var(--sens,1) * -1.6deg))}}
-@keyframes souffle-lavis{30%{transform:translateX(calc(var(--sens,1) * -22px)) scale(1.05);opacity:.75}}
 @keyframes frisson{30%{transform:rotate(calc(var(--sens,1) * -4deg))}65%{transform:rotate(calc(var(--sens,1) * 1.5deg))}}
 .vol{position:fixed;inset:0;pointer-events:none;z-index:6;view-transition-name:vol}
 /* pendant la transition, les feuilles volent au-dessus de tout, en direct */
@@ -522,12 +502,11 @@ dialog.photo[open]{animation:photo-in .5s var(--ease)}
 @media(max-width:720px){
   :root{--hb:190px}html[data-ban=haute]{--hb:250px}
   .page{border-radius:22px 22px 0 0}
-  .ban-droite{width:92vw}.ban-gauche{width:44vw}
   .idn{grid-template-columns:1fr;margin-top:-76px;--av:120px}
   .av-cadre{margin-left:22px}
   .tete h1{font-size:clamp(34px,10vw,48px)}
 }
-@media(prefers-reduced-motion:reduce){.ban-brise,.ban-coin img,.couronne{animation:none!important}.vol{display:none}}
+@media(prefers-reduced-motion:reduce){.ban-brise,.couronne{animation:none!important}.vol{display:none}}
 .pj-tete{display:grid;gap:8px;justify-items:start}
 .pj-tete h1{font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.035em;color:var(--encre-ban)}
 .pj-tete h1 small{color:color-mix(in srgb,var(--encre-ban) 72%,transparent)}

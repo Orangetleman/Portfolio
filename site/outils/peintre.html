@@ -108,10 +108,10 @@ function contourFeuille(L, W, courbe, asym) {
 }
 
 /**
- * Peint une feuille sur `cible`, base en (o.x, o.y), tournée de o.ang (radians, 0 = vers le haut, sens horaire).
- * o : L, W, courbe, pal, pal2, flou, couches, alpha
+ * Peint une feuille seule sur sa propre toile, base en (lw / 2, L + pad), pointe vers le haut.
+ * o : L, W, courbe, pal, pal2, couches, alpha, fondu, flouCuit (flou appliqué à la toile)
  */
-function feuille(cible, o) {
+function toileFeuille(o) {
   const { L, W } = o;
   const pad = W * 1.4 + 14;
   const lw = W * 2 + Math.abs(o.courbe) * L * 0.9 + pad * 2, lh = L + pad * 2;
@@ -191,7 +191,15 @@ function feuille(cible, o) {
     }
   }
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+  let rendu = c;
+  if (o.flouCuit) { const [c2, x2] = toile(lw, lh); x2.filter = `blur(${o.flouCuit}px)`; x2.drawImage(c, 0, 0, lw, lh); rendu = c2; }
+  return { c: rendu, lw, lh, pad, f, fondu, pal, pal2 };
+}
 
+/** Peint une feuille sur `cible`, base en (o.x, o.y), tournée de o.ang (radians, 0 = vers le haut, sens horaire). */
+function feuille(cible, o) {
+  const { c, lw, lh, pad, f, fondu, pal, pal2 } = toileFeuille(o);
+  const { L } = o;
   cible.save();
   cible.translate(o.x, o.y); cible.rotate(o.ang);
   if (o.flou) cible.filter = `blur(${o.flou}px)`;
@@ -299,44 +307,86 @@ function image(nom, l, h, dessin) {
 
 const VENT = [-1, 0.45]; // le vent souffle vers la gauche, un peu vers le bas
 
-// bannière, coin droit : un fond (lavis, branche lointaine, poudre) et deux plans de branches qui ondulent séparément
+// --- bannière vivante ----------------------------------------------------------------
+// Les feuilles de la bannière sont peintes une à une (« lutins », rangés dans une planche, atlas.webp)
+// et les branches sont décrites (tige, feuilles posées dessus) dans lib/banniere.json :
+// le site les recompose dans un canvas et les fait plier sous un même vent (site/src/lib/vent.ts).
+const lutins = [];
+function lutin(o) {
+  const t = toileFeuille({ ...o, flouCuit: o.flou });
+  lutins.push({ c: t.c, px: t.lw / 2, py: o.L + t.pad, L: o.L, couleurs: [...new Set([...t.pal, ...t.pal2])].slice(0, 6), fondu: t.fondu });
+  return lutins.length - 1;
+}
+const r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1000) / 1000;
+/** Comme branche(), mais décrite plutôt que peinte. plan : 0 au fond (floue), 1, 2 devant. */
+function brancheVive(o) {
+  const pts = bezier(o.a, o.c1, o.c2, o.b, 28);
+  const feuilles = [];
+  for (let i = 0; i < o.n; i++) {
+    const t = Math.min(1, (o.depuis ?? 0.1) + (1 - (o.depuis ?? 0.1)) * (i / (o.n - 1)) + alea(-0.03, 0.03));
+    const k = Math.min(pts.length - 2, Math.round(t * (pts.length - 1)));
+    const [px, py] = pts[k], [qx, qy] = pts[k + 1];
+    const sens = Math.atan2(qx - px, -(qy - py));
+    const dernier = i === o.n - 1;
+    const cote = i % 2 ? 1 : -1;
+    const ang = dernier ? sens : sens + cote * rad((o.ouverture ?? 42) + alea(-14, 14)) * (1 - t * 0.35);
+    const L = (o.Lmax + (o.Lmin - o.Lmax) * t) * alea(0.85, 1.12);
+    const s = lutin({ L, W: L * (o.largeur ?? 0.135) * alea(0.85, 1.2), courbe: alea(-0.28, 0.28), pal: palette(o.sac), flou: o.flou, alpha: o.alpha, couches: o.couches, fondu: o.fondu });
+    feuilles.push({ s, k, a: r3(ang) });
+  }
+  return { pts: pts.map(([x, y]) => [r1(x), r1(y)]), w0: o.tige ?? 2.4, w1: 0.5, plan: o.plan ?? 1, feuilles };
+}
+const SCENES = {
+  droite: { l: 920, h: 400, coin: 'droite', fond: 'ban-droite-fond', branches: [], libres: [] },
+  gauche: { l: 440, h: 260, coin: 'gauche', fond: 'ban-gauche-fond', branches: [], libres: [] },
+};
+
+// coin droit : le lavis et ses éclaboussures restent une image ; les branches vivent
 graine(11);
 image('ban-droite-fond', 920, 400, (x) => {
   lavis(x, 890, 20, 190, 90, ['#3557ff', '#4a4dff', '#7a5cff', '#b06bff'], { n: 40 });
   lavis(x, 760, 60, 90, 45, ['#ff5fae', '#c35cff', '#7b4dff'], { n: 26, alpha: 0.04, etoiles: 0.5 });
   lavis(x, 935, 200, 60, 120, ['#7b4dff', '#c35cff', '#ff5fae'], { n: 30, alpha: 0.045 });
   lavis(x, 620, 0, 120, 30, ['#5a7dff', '#9a7bff'], { n: 22, alpha: 0.035, etoiles: 0.5 });
-  branche(x, { a: [960, -50], c1: [880, -30], c2: [740, 10], b: [600, 70], n: 7, Lmax: 58, Lmin: 38, flou: 1.6, alpha: 0.05, sac: SAC_FOND, couches: 26, tige: 1.4 });
-  poudre(x, 720, 70, ...VENT, 260, 700, ['#ffffff', '#8fb0ff', '#ff9ac8', '#ffd36e']);
-  poudre(x, 840, 170, ...VENT, 200, 400, ['#ffffff', '#b07bff', '#4f6bff']);
-});
-graine(23);
-image('ban-droite-a', 920, 400, (x) => {
-  branche(x, { a: [960, -30], c1: [830, -40], c2: [650, 40], b: [430, 175], n: 11, Lmax: 118, Lmin: 60, ouverture: 44 });
-  feuille(x, { x: 360, y: 250, ang: rad(-118), L: 60, W: 8, courbe: 0.2, pal: P.aube, pal2: P.corail });
-  poudre(x, 380, 238, 1, -0.4, 120, 220, ['#ffffff', '#8fb0ff', '#ff6db0']);
   eclabousser(x, 560, 120, 120, 70, 90);
-});
-graine(37);
-image('ban-droite-b', 920, 400, (x) => {
-  branche(x, { a: [960, 110], c1: [870, 110], c2: [730, 190], b: [580, 330], n: 8, Lmax: 104, Lmin: 56, ouverture: 40 });
-  branche(x, { a: [960, 270], c1: [900, 280], c2: [840, 330], b: [790, 395], n: 5, Lmax: 84, Lmin: 52 });
-  feuille(x, { x: 520, y: 360, ang: rad(-100), L: 50, W: 7, courbe: -0.2, pal: P.lilas, pal2: P.soir, flou: 0.8 });
   eclabousser(x, 780, 150, 150, 90, 160);
 });
+graine(12);
+SCENES.droite.branches.push(brancheVive({ a: [960, -50], c1: [880, -30], c2: [740, 10], b: [600, 70], n: 7, Lmax: 58, Lmin: 38, flou: 1.6, alpha: 0.05, sac: SAC_FOND, couches: 26, tige: 1.4, plan: 0 }));
+graine(23);
+SCENES.droite.branches.push(brancheVive({ a: [960, -30], c1: [830, -40], c2: [650, 40], b: [430, 175], n: 11, Lmax: 118, Lmin: 60, ouverture: 44, plan: 2 }));
+SCENES.droite.libres.push({ s: lutin({ L: 60, W: 8, courbe: 0.2, pal: P.aube, pal2: P.corail }), x: 360, y: 250, a: r3(rad(-118)) });
+graine(37);
+SCENES.droite.branches.push(brancheVive({ a: [960, 110], c1: [870, 110], c2: [730, 190], b: [580, 330], n: 8, Lmax: 104, Lmin: 56, ouverture: 40, plan: 1 }));
+SCENES.droite.branches.push(brancheVive({ a: [960, 270], c1: [900, 280], c2: [840, 330], b: [790, 395], n: 5, Lmax: 84, Lmin: 52, plan: 1 }));
+SCENES.droite.libres.push({ s: lutin({ L: 50, W: 7, courbe: -0.2, pal: P.lilas, pal2: P.soir, flou: 0.8 }), x: 520, y: 360, a: r3(rad(-100)) });
 
-// bannière, coin gauche
+// coin gauche
 graine(5);
 image('ban-gauche-fond', 440, 260, (x) => {
   lavis(x, 30, 10, 140, 66, ['#3557ff', '#6a4dff', '#9a5cff'], { n: 36 });
-  poudre(x, 150, 40, 1, 0.5, 160, 380, ['#ffffff', '#8fb0ff', '#ffb3d9']);
-});
-graine(9);
-image('ban-gauche', 440, 260, (x) => {
-  branche(x, { a: [-40, -30], c1: [60, -20], c2: [170, 40], b: [310, 110], n: 8, Lmax: 88, Lmin: 50, ouverture: 46 });
-  branche(x, { a: [-40, 70], c1: [20, 90], c2: [80, 150], b: [160, 215], n: 6, Lmax: 72, Lmin: 46 });
   eclabousser(x, 130, 70, 90, 50, 80);
 });
+graine(9);
+SCENES.gauche.branches.push(brancheVive({ a: [-40, -30], c1: [60, -20], c2: [170, 40], b: [310, 110], n: 8, Lmax: 88, Lmin: 50, ouverture: 46, plan: 2 }));
+SCENES.gauche.branches.push(brancheVive({ a: [-40, 70], c1: [20, 90], c2: [80, 150], b: [160, 215], n: 6, Lmax: 72, Lmin: 46, plan: 1 }));
+
+/** Range les lutins dans une planche (atlas) et renvoie leur place, en pixels de la planche. */
+function planche() {
+  const MAX = 2048, ordre = lutins.map((_, i) => i).sort((a, b) => lutins[b].c.height - lutins[a].c.height);
+  const place = []; let x = 0, y = 0, rang = 0;
+  for (const i of ordre) {
+    const c = lutins[i].c;
+    if (x + c.width > MAX) { x = 0; y += rang + 2; rang = 0; }
+    place[i] = [x, y]; x += c.width + 2; rang = Math.max(rang, c.height);
+  }
+  const at = document.createElement('canvas'); at.width = MAX; at.height = y + rang;
+  const ax = at.getContext('2d');
+  lutins.forEach((l, i) => ax.drawImage(l.c, place[i][0], place[i][1]));
+  images.atlas = { c: at, l: MAX / S, h: at.height / S };
+  return lutins.map((l, i) => ({ x: place[i][0], y: place[i][1], w: l.c.width, h: l.c.height, px: r1(l.px * S), py: r1(l.py * S), L: r1(l.L), couleurs: l.couleurs, fondu: l.fondu }));
+}
+const BANNIERE = { densite: S, lutins: planche(), scenes: SCENES };
 
 // couronne autour de la photo ronde (photo de 156 px, 40 px de marge)
 graine(7);
@@ -396,8 +446,18 @@ if (!exporter) {
   const ban = document.createElement('canvas'); ban.width = 1440 * S; ban.height = 340 * S;
   ban.style.width = '1440px'; ban.style.borderRadius = '8px'; ban.style.margin = '16px';
   const bx = ban.getContext('2d'); bx.fillStyle = '#ff6a00'; bx.fillRect(0, 0, ban.width, ban.height);
-  for (const n of ['ban-droite-fond', 'ban-droite-b', 'ban-droite-a']) bx.drawImage(images[n].c, ban.width - images[n].c.width, 0);
-  for (const n of ['ban-gauche-fond', 'ban-gauche']) bx.drawImage(images[n].c, 0, 0);
+  bx.scale(S, S);
+  for (const sc of Object.values(SCENES)) {
+    bx.save(); if (sc.coin === 'droite') bx.translate(1440 - sc.l, 0);
+    bx.drawImage(images[sc.fond].c, 0, 0, sc.l, sc.h);
+    const brs = [...sc.branches].sort((a, b) => a.plan - b.plan);
+    for (const br of brs) {
+      tige(bx, br.pts, br.w0, br.w1);
+      for (const f of br.feuilles) { const [x, y] = br.pts[f.k], l = lutins[f.s]; bx.save(); bx.translate(x, y); bx.rotate(f.a); bx.drawImage(l.c, -l.px, -l.py, l.c.width / S, l.c.height / S); bx.restore(); }
+    }
+    for (const f of sc.libres) { const l = lutins[f.s]; bx.save(); bx.translate(f.x, f.y); bx.rotate(f.a); bx.drawImage(l.c, -l.px, -l.py, l.c.width / S, l.c.height / S); bx.restore(); }
+    bx.restore();
+  }
   document.body.prepend(ban);
 }
 for (const [nom, { c, l, h }] of Object.entries(images)) {
@@ -410,7 +470,7 @@ for (const [nom, { c, l, h }] of Object.entries(images)) {
     document.getElementById('vue').append(fig);
   }
 }
-if (exporter) document.getElementById('sortie').textContent = JSON.stringify(sortie);
+if (exporter) { sortie['banniere.json'] = JSON.stringify(BANNIERE); document.getElementById('sortie').textContent = JSON.stringify(sortie); }
 </script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 ---
 // La bannière : un champ de couleur traversé par la brise, avec deux bouquets peints qui entrent par les coins.
-// Les bouquets sont peints à l'aquarelle (outils/peintre.html → public/peint/) en plans séparés qui ondulent chacun à son rythme.
+// Les bouquets vivent dans un canvas : feuilles peintes une à une, recomposées en branches qui plient
+// toutes sous le même vent (lib/vent.ts ; les rafales viennent de Rafale.astro).
 // Elle reste en place d'une page à l'autre (transition:persist) : seules sa couleur et sa hauteur changent,
 // en douceur, d'après <html data-ban> et --ban (voir Base.astro et global.css).
 import { u } from '../lib/contenu';
@@ -8,13 +9,11 @@ import { u } from '../lib/contenu';
 <div class="banniere" aria-hidden="true" transition:persist="banniere">
   <div class="ban-fond"></div>
   <div class="ban-brise"></div>
-  <div class="ban-coin ban-droite">
-    <img class="fond" src={u('/peint/ban-droite-fond.webp')} alt="" width="920" height="400" />
-    <img class="b" src={u('/peint/ban-droite-b.webp')} alt="" width="920" height="400" />
-    <img class="a" src={u('/peint/ban-droite-a.webp')} alt="" width="920" height="400" />
-  </div>
-  <div class="ban-coin ban-gauche">
-    <img class="fond" src={u('/peint/ban-gauche-fond.webp')} alt="" width="440" height="260" />
-    <img class="a" src={u('/peint/ban-gauche.webp')} alt="" width="440" height="260" />
-  </div>
+  <canvas class="ban-vive" data-atlas={u('/peint/atlas.webp')} data-droite={u('/peint/ban-droite-fond.webp')} data-gauche={u('/peint/ban-gauche-fond.webp')}></canvas>
 </div>
+
+<script>
+  import { demarrer } from '../lib/vent';
+  const c = document.querySelector<HTMLCanvasElement>('canvas.ban-vive');
+  if (c) demarrer(c, { atlas: c.dataset.atlas!, fonds: { 'ban-droite-fond': c.dataset.droite!, 'ban-gauche-fond': c.dataset.gauche! } });
+</script>

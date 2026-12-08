@@ -77,8 +77,13 @@ Ce qui compte :
 Elles sont peintes par `site/outils/peintre.html` (des dizaines de couches presque transparentes,
 chacune déformée au hasard : les bords se fondent, le cœur se sature), avec un hasard à graine
 pour obtenir le même dessin à chaque fois. `node site/outils/peindre.mjs` écrit les images dans
-`site/public/peint/`. Une image par plan (lavis, branches du fond, branches de devant), pour que
-chaque plan bouge à son rythme. Elles servent au décor, jamais au texte, et **jamais en pluie sur
+`site/public/peint/` et le plan de la bannière dans `site/src/lib/banniere.json`.
+
+Dans la bannière, les feuilles sont peintes **une à une** (rangées dans `atlas.webp`) et recomposées
+en branches dans un canvas (`site/src/lib/vent.ts`). Un seul vent, un vecteur, fait tout bouger :
+chaque branche plie comme un ressort, davantage vers sa pointe ; chaque feuille pivote sur sa base
+selon l'angle qu'elle fait avec le vent ; la rafale arrache de la poudre de pigment qui part dans
+la même direction. Le lavis reste une image, qui suit le vent avec un temps de retard. Elles servent au décor, jamais au texte, et **jamais en pluie sur
 la page** : elles sont attachées à un bord (bouquets, couronne, brin dans un coin) ; seules celles
 d'une rafale traversent l'écran.
 
