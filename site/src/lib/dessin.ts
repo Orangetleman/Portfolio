@@ -1,4 +1,4 @@
-// Feuilles en SVG autonome (favicon, brin des cartes) : mêmes tracés que les bouquets (lib/feuilles.ts).
+// Feuilles en SVG autonome (favicon) : mêmes tracés que lib/feuilles.ts.
 import { feuille, TEINTES, type Teinte, type Forme } from './feuilles';
 
 export interface Pose { x: number; y: number; rot: number; L: number; forme: Forme; teinte: Teinte; courbe?: number; largeur?: number }

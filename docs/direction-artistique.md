@@ -62,12 +62,25 @@ La bannière ne se recharge jamais d'une page à l'autre : seules sa couleur et 
 
 ### Les feuilles
 
-Dessinées par le code (`site/src/lib/feuilles.ts`), jamais des images : une nervure courbe,
-deux moitiés de largeur différente, un bord lisse, denté ou découpé en plume, un dégradé de la
-base à la pointe et une moitié éclaircie pour qu'elle paraisse pliée. Six teintes : feu, braise,
-ciel, lilas, or, givre. Trois plans de profondeur : celles du fond floues, celles de devant
-ombrées. Elles servent au décor, jamais au texte, et **jamais en pluie sur la page** : elles
-sont attachées à un bord (bouquets, couronne, brin dans un coin).
+Peintes à l'**aquarelle numérique**, comme le thème Discord : pas des formes vectorielles nettes.
+Ce qui compte :
+
+- **plusieurs teintes fondues dans une même feuille** (bleu, violet, rose, corail, orange, or) :
+  un dégradé de la base à la pointe, une seconde palette en travers, des gouttes de couleur qui
+  fusent dans le pigment ;
+- des **bords qui s'effritent** (pinceau sec), du **grain** de pigment, une moitié plus claire
+  (la feuille paraît pliée) ;
+- des feuilles longues et pointues, de saule, sur des tiges fines ;
+- autour : des **éclaboussures**, des **lavis** bleu-violet piqués d'étoiles blanches, et des
+  feuilles dont une extrémité **se dissout en poudre** emportée par le vent.
+
+Elles sont peintes par `site/outils/peintre.html` (des dizaines de couches presque transparentes,
+chacune déformée au hasard : les bords se fondent, le cœur se sature), avec un hasard à graine
+pour obtenir le même dessin à chaque fois. `node site/outils/peindre.mjs` écrit les images dans
+`site/public/peint/`. Une image par plan (lavis, branches du fond, branches de devant), pour que
+chaque plan bouge à son rythme. Elles servent au décor, jamais au texte, et **jamais en pluie sur
+la page** : elles sont attachées à un bord (bouquets, couronne, brin dans un coin) ; seules celles
+d'une rafale traversent l'écran.
 
 ### Composants
 
@@ -103,8 +116,8 @@ sont attachées à un bord (bouquets, couronne, brin dans un coin).
 
 ## Mouvement
 
-Le mouvement vient du vent. Au repos, il est lent : les feuilles des bouquets ondulent chacune
-autour de sa base, la lumière glisse sur la bannière. **Le vent ne souffle que quand quelque chose
+Le mouvement vient du vent. Au repos, il est lent : les plans des bouquets ondulent chacun à son
+rythme autour de leur coin, le lavis respire, la lumière glisse sur la bannière. **Le vent ne souffle que quand quelque chose
 bouge** :
 
 - Changement d'onglet : une rafale traverse la bannière dans le sens de la navigation (quelques

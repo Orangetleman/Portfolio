@@ -1,68 +1,57 @@
 ---
-// Rafale : quand la page change, quelques feuilles traversent la bannière dans le sens du mouvement
+// Rafale : quand la page change, quelques feuilles peintes traversent la bannière dans le sens du mouvement
 // et les bouquets plient. Le vent n'existe que quand quelque chose bouge (docs/direction-artistique.md).
-import { feuille, TEINTES, type Teinte, type Forme } from '../lib/feuilles';
-
-const MODELES: [Teinte, Forme, number][] = [['feu', 'plume', 54], ['ciel', 'dent', 46], ['braise', 'plume', 50], ['lilas', 'lisse', 40], ['or', 'dent', 44], ['givre', 'plume', 48], ['feu', 'lisse', 36]];
-const modeles = MODELES.map(([teinte, forme, L], i) => {
-  const t = feuille({ longueur: L, largeur: L * 0.22, courbe: 0.18, forme, graine: i + 40 });
-  const [c0, c1, c2] = TEINTES[teinte];
-  return { t, c0, c1, c2, L, id: `vol-${i}` };
-});
+import { u } from '../lib/contenu';
+const MODELES = Array.from({ length: 8 }, (_, i) => u(`/peint/vol-${i}.webp`));
 ---
 <div class="vol" aria-hidden="true" transition:persist="vol">
-  {modeles.map((m) => (
-    <template>
-      <svg viewBox={`${-m.L * 0.3} ${-m.L * 1.02} ${m.L * 0.6} ${m.L * 1.06}`} width={m.L * 0.6} height={m.L * 1.06}>
-        <defs><linearGradient id={m.id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={-m.L}><stop offset="0" stop-color={m.c0} /><stop offset=".55" stop-color={m.c1} /><stop offset="1" stop-color={m.c2} /></linearGradient></defs>
-        <path d={m.t.contour} fill={`url(#${m.id})`} /><path d={m.t.moitie} fill="#fff" opacity=".2" />
-        <path d={m.t.axe} fill="none" stroke={m.c2} stroke-opacity=".6" stroke-width="1" />
-      </svg>
-    </template>
-  ))}
+  {MODELES.map((src) => <img class="modele" src={src} alt="" width="31" height="82" hidden />)}
 </div>
 
 <script>
   const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /** sens : 1 = le vent souffle vers la gauche (on avance), -1 = vers la droite (on recule) */
-  function rafale(sens: 1 | -1 = 1, combien = 6) {
+  function rafale(sens: 1 | -1 = 1, combien = 7) {
     if (calme()) return;
     const vol = document.querySelector<HTMLElement>('.vol');
     const ban = document.querySelector<HTMLElement>('.banniere');
     if (!vol || !ban) return;
-    const modeles = [...vol.querySelectorAll('template')];
+    const modeles = [...vol.querySelectorAll<HTMLImageElement>('img.modele')];
     const W = innerWidth, H = Math.min(ban.offsetHeight, 360);
     const html = document.documentElement;
     html.style.setProperty('--sens', String(sens));
     html.classList.remove('rafale');
     void html.offsetWidth;
     html.classList.add('rafale');
-    setTimeout(() => html.classList.remove('rafale'), 1400);
+    setTimeout(() => html.classList.remove('rafale'), 1600);
     for (let i = 0; i < combien; i++) {
-      const el = (modeles[(i * 3 + Math.floor(Math.random() * 3)) % modeles.length].content.firstElementChild as SVGElement).cloneNode(true) as SVGElement;
-      el.classList.add('volante');
-      const proche = Math.random() < 0.35; // au premier plan : plus grande, floue, plus rapide
-      const s = proche ? 1.5 + Math.random() * 0.6 : 0.7 + Math.random() * 0.5;
+      const el = modeles[(i * 3 + Math.floor(Math.random() * 3)) % modeles.length].cloneNode() as HTMLImageElement;
+      el.className = 'volante';
+      el.hidden = false;
+      const proche = Math.random() < 0.3; // au premier plan : plus grande, floue, plus rapide
+      const s = proche ? 1.6 + Math.random() * 0.6 : 0.75 + Math.random() * 0.5;
       if (proche) el.style.filter = 'blur(2px)';
       vol.append(el);
-      const y0 = 30 + Math.random() * H * 0.8, y1 = y0 + (Math.random() - 0.3) * 140;
-      const xDebut = sens > 0 ? W + 80 : -80, xFin = sens > 0 ? -120 : W + 120;
-      const r0 = Math.random() * 360, tours = (200 + Math.random() * 300) * -sens;
-      const duree = (proche ? 900 : 1300) + Math.random() * 500;
+      const y0 = 20 + Math.random() * H * 0.8, y1 = y0 + (Math.random() - 0.3) * 160;
+      const xDebut = sens > 0 ? W + 80 : -80, xFin = sens > 0 ? -140 : W + 140;
+      const r0 = Math.random() * 360, tours = (220 + Math.random() * 320) * -sens;
+      const duree = (proche ? 1000 : 1500) + Math.random() * 600;
+      // une feuille qui vole tourne aussi sur elle-même : rotateY la fait paraître de profil, puis de face
       el.animate([
-        { transform: `translate(${xDebut}px, ${y0}px) rotate(${r0}deg) scale(${s})`, opacity: 0 },
-        { opacity: 1, offset: 0.12 },
-        { transform: `translate(${(xDebut + xFin) / 2}px, ${(y0 + y1) / 2 - 40 - Math.random() * 60}px) rotate(${r0 + tours / 2}deg) scale(${s})`, offset: 0.5 },
+        { transform: `translate(${xDebut}px, ${y0}px) rotate(${r0}deg) rotateY(0deg) scale(${s})`, opacity: 0 },
+        { opacity: 1, offset: 0.1 },
+        { transform: `translate(${(xDebut + xFin) / 2}px, ${(y0 + y1) / 2 - 40 - Math.random() * 70}px) rotate(${r0 + tours / 2}deg) rotateY(160deg) scale(${s})`, offset: 0.5 },
         { opacity: 1, offset: 0.85 },
-        { transform: `translate(${xFin}px, ${y1}px) rotate(${r0 + tours}deg) scale(${s})`, opacity: 0 },
-      ], { duration: duree, delay: i * 70 + Math.random() * 80, easing: 'cubic-bezier(.3,.1,.4,1)', fill: 'both' }).finished.then(() => el.remove());
+        { transform: `translate(${xFin}px, ${y1}px) rotate(${r0 + tours}deg) rotateY(320deg) scale(${s})`, opacity: 0 },
+      ], { duration: duree, delay: i * 80 + Math.random() * 90, easing: 'cubic-bezier(.3,.1,.4,1)', fill: 'both' }).finished.then(() => el.remove());
     }
   }
   (window as any).rafale = rafale;
 
-  // à chaque changement de page : le sens suit l'ordre des onglets (fondu ailleurs : vers la gauche)
-  document.addEventListener('astro:after-preparation', (e: any) => {
-    rafale(e.direction === 'back' ? -1 : 1);
-  });
+  // Le sens se lit avant le chargement (l'événement suivant ne le porte pas) ; la rafale part une fois la nouvelle page
+  // en place : avant, l'écran est figé par la transition et les feuilles voleraient sans qu'on les voie.
+  let sens: 1 | -1 = 1;
+  document.addEventListener('astro:before-preparation', (e: any) => { sens = e.direction === 'back' ? -1 : 1; });
+  document.addEventListener('astro:after-swap', () => rafale(sens));
 </script>

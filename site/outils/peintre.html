@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Peintre · feuilles à l'aquarelle</title>
+<!--
+  Peint les feuilles de l'ambiance Automne (docs/direction-artistique.md) : aquarelle numérique,
+  plusieurs teintes fondues dans chaque feuille, bords qui s'effritent, grain, éclaboussures, lavis étoilés.
+  Technique : chaque forme est remplie des dizaines de fois en couches presque transparentes,
+  chaque couche déformée au hasard (déplacement récursif des milieux) : les bords se fondent, le cœur se sature.
+  Ouvrir dans un navigateur pour voir le résultat ; `node outils/peindre.mjs` écrit les images dans public/peint/.
+  Tout est tiré d'un hasard à graine : le même dessin à chaque fois.
+-->
+<style>
+  body{margin:0;font:13px system-ui;background:#1a1016;color:#eee}
+  .ligne{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}
+  figure{margin:0}
+  figure>div{background:#ff6a00;border-radius:8px;display:inline-block;line-height:0}
+  figure>div.sombre{background:#2a1530}
+  figcaption{opacity:.6;margin-top:4px}
+</style>
+<body>
+<pre id="sortie" hidden></pre>
+<div class="ligne" id="vue"></div>
+<script>
+const S = 2; // densité des images (écrans haute définition)
+const QUALITE = 0.86;
+
+// --- hasard à graine -------------------------------------------------------------
+let R = () => Math.random();
+function graine(a) { R = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const alea = (a = 0, b = 1) => a + R() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const choix = (a) => a[Math.floor(R() * a.length)];
+const rad = (d) => d * Math.PI / 180;
+
+// --- couleurs ----------------------------------------------------------------------
+// de la base à la pointe ; chaque feuille en mélange deux (la seconde en travers)
+const P = {
+  aube: ['#2747ff', '#6f4dff', '#ff4f9e', '#ff8a3d', '#ffc94d'],
+  galaxie: ['#1f3dff', '#9b3dff', '#ff3d8b', '#ffb13d'],
+  givre: ['#3b2bd9', '#3f7bff', '#7fc0ff', '#d6ecff'],
+  lilas: ['#5a2bff', '#9a5cff', '#ff7ac0', '#ffc2e0'],
+  soir: ['#ffc13d', '#ff7a1a', '#ff3d6b', '#a92bd1'],
+  braise: ['#b0102a', '#ff2d4a', '#ff6a4a', '#ffae6b'],
+  corail: ['#ff2f7d', '#ff7a2a', '#ffc83d'],
+  miel: ['#e84a00', '#ff9a1a', '#ffcf4d', '#ffe9a8'],
+};
+// tirage pondéré : du bleu et du violet surtout, qui tranchent sur l'orange
+const SAC = ['aube', 'aube', 'galaxie', 'galaxie', 'givre', 'lilas', 'lilas', 'soir', 'braise', 'corail', 'miel'];
+const SAC_FOND = ['givre', 'lilas', 'aube', 'galaxie'];
+const palette = (sac = SAC) => P[choix(sac)];
+const ECLATS = ['#ffffff', '#ffffff', '#fff4d6', '#8fb0ff', '#4f6bff', '#ff6db0', '#ffd36e', '#b07bff'];
+
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function sombre(hex, k = 0.55) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k)); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); }
+
+// --- outils de dessin --------------------------------------------------------------
+function toile(l, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(l * S); c.height = Math.ceil(h * S);
+  const x = c.getContext('2d'); x.scale(S, S);
+  return [c, x];
+}
+function trace(x, p, ferme = true) { x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); if (ferme) x.closePath(); }
+function remplir(x, p) { trace(x, p); x.fill(); }
+function point(x, px, py, r) { x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill(); }
+
+/** Déformation récursive des milieux (Tyler Hobbs) : chaque milieu d'arête s'écarte au hasard, en proportion de l'arête. */
+function deformer(pts, prof, amp) {
+  let p = pts;
+  for (let k = 0; k < prof; k++) {
+    const q = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      q.push(a);
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const s = Math.min(len * 0.4, amp) * Math.pow(0.62, k);
+      q.push([(a[0] + b[0]) / 2 + gauss() * s, (a[1] + b[1]) / 2 + gauss() * s]);
+    }
+    p = q;
+  }
+  return p;
+}
+
+/** Courbe de Bézier cubique échantillonnée. */
+function bezier(a, c1, c2, b, n = 60) {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, u = 1 - t;
+    return [u * u * u * a[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * b[0], u * u * u * a[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * b[1]];
+  });
+}
+
+// --- une feuille --------------------------------------------------------------------
+// base en (0, 0), pointe vers le haut en (0, -L) ; nervure courbée ; deux moitiés de largeur inégale
+function contourFeuille(L, W, courbe, asym) {
+  const N = 34, g = [], d = [], axe = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const mx = courbe * L * t * (1 - t) * 1.6, my = -L * t;
+    const dx = courbe * L * (1 - 2 * t) * 1.6, dy = -L, n = Math.hypot(dx, dy);
+    const nx = -dy / n, ny = dx / n;
+    const w = t < 0.04 ? W * 0.05 : W * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72)), 1.05);
+    g.push([mx - nx * w * (1 - asym), my - ny * w * (1 - asym)]);
+    d.push([mx + nx * w * (1 + asym), my + ny * w * (1 + asym)]);
+    axe.push([mx, my]);
+  }
+  return { poly: [...g, ...[...d].reverse().slice(1)], g, axe };
+}
+
+/**
+ * Peint une feuille sur `cible`, base en (o.x, o.y), tournée de o.ang (radians, 0 = vers le haut, sens horaire).
+ * o : L, W, courbe, pal, pal2, flou, couches, alpha
+ */
+function feuille(cible, o) {
+  const { L, W } = o;
+  const pad = W * 1.4 + 14;
+  const lw = W * 2 + Math.abs(o.courbe) * L * 0.9 + pad * 2, lh = L + pad * 2;
+  const [c, x] = toile(lw, lh);
+  x.translate(lw / 2, L + pad);
+  const f = contourFeuille(L, W, o.courbe, o.asym ?? alea(-0.14, 0.14));
+  const base = deformer(f.poly, 1, W * 0.07);
+  const pal = o.pal, pal2 = o.pal2 ?? palette();
+  const n = o.couches ?? 34;
+
+  // 1. couches : le dégradé de la base à la pointe, chaque fois un peu décalé
+  for (let k = 0; k < n; k++) {
+    const p = deformer(base, 3, W * 0.17);
+    const gr = x.createLinearGradient(alea(-0.5, 0.5) * W, alea(-0.06, 0.12) * L, alea(-0.7, 0.7) * W, -L * alea(0.78, 1.08));
+    pal.forEach((col, i) => gr.addColorStop(Math.min(1, Math.max(0, i / (pal.length - 1) + alea(-0.09, 0.09))), col));
+    x.globalAlpha = o.alpha ?? 0.07;
+    x.fillStyle = gr; remplir(x, p);
+  }
+  // 2. une seconde palette en travers : les teintes se mêlent dans la feuille
+  for (let k = 0; k < 12; k++) {
+    const p = deformer(base, 3, W * 0.2);
+    const s = R() < 0.5 ? -1 : 1;
+    const gr = x.createLinearGradient(s * W * 1.1, -L * alea(0.1, 0.5), -s * W * 0.6, -L * alea(0.5, 1));
+    pal2.forEach((col, i) => gr.addColorStop(i / (pal2.length - 1), col));
+    x.globalAlpha = 0.045;
+    x.fillStyle = gr; remplir(x, p);
+  }
+  x.globalCompositeOperation = 'source-atop';
+  // 3. gouttes de couleur qui fusent dans le pigment
+  const gouttes = 2 + Math.floor(R() * 4);
+  for (let k = 0; k < gouttes; k++) {
+    const t = alea(0.12, 0.92), [ax, ay] = f.axe[Math.round(t * 34)];
+    const gx = ax + gauss() * W * 0.45, gy = ay + gauss() * L * 0.06, r = W * alea(0.5, 1.4);
+    const col = choix([...pal2, ...choix([P.galaxie, P.lilas, P.corail, P.givre])]);
+    const rg = x.createRadialGradient(gx, gy, 0, gx, gy, r);
+    rg.addColorStop(0, rgba(col, alea(0.35, 0.6))); rg.addColorStop(0.6, rgba(col, 0.15)); rg.addColorStop(1, rgba(col, 0));
+    x.globalAlpha = 1; x.fillStyle = rg; x.fillRect(gx - r, gy - r, r * 2, r * 2);
+  }
+  // 4. pliée le long de la nervure : une moitié plus claire
+  x.globalAlpha = alea(0.05, 0.1); x.fillStyle = '#fff';
+  remplir(x, [...f.g, ...[...f.axe].reverse()]);
+  // 5. bord séché, plus soutenu
+  x.globalAlpha = 0.22; x.filter = 'blur(1.6px)';
+  x.strokeStyle = sombre(pal[0], 0.7); x.lineWidth = 1.8; trace(x, base); x.stroke();
+  x.filter = 'none';
+  // 6. nervure claire
+  x.globalAlpha = 0.18; x.strokeStyle = '#fff'; x.lineCap = 'round';
+  const ax = f.axe.slice(2, 30);
+  for (let i = 0; i < ax.length - 1; i++) { x.lineWidth = Math.max(0.4, W * 0.07 * (1 - i / ax.length)); trace(x, [ax[i], ax[i + 1]], false); x.stroke(); }
+  // 7. grain du pigment
+  const grains = Math.round(L * W * 0.25);
+  for (let k = 0; k < grains; k++) {
+    x.globalAlpha = alea(0.06, 0.18);
+    x.fillStyle = R() < 0.2 ? '#ffffff' : R() < 0.5 ? choix(pal2) : sombre(choix(pal), 0.55);
+    point(x, alea(-W * 1.3, W * 1.3), alea(-L, 0), alea(0.25, 0.8));
+  }
+  // 8. pinceau sec : le bord s'effrite
+  x.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < base.length; i++) {
+    const [bx, by] = base[i];
+    if (R() < (by < -L * 0.75 ? 0.9 : 0.35)) { // la pointe s'effrite davantage
+      x.globalAlpha = alea(0.3, 0.8);
+      point(x, bx + gauss() * W * 0.08, by + gauss() * W * 0.08, alea(0.3, 0.9));
+    }
+  }
+  // 9. parfois une extrémité se dissout : le pigment part en poudre avec le vent
+  const fondu = R() < (o.fondu ?? 0.4) ? (R() < 0.5 ? 0.05 : 0.95) : null;
+  if (fondu !== null) {
+    const [fx, fy] = f.axe[Math.round(fondu * 34)], r = L * alea(0.3, 0.5);
+    const rg = x.createRadialGradient(fx, fy, 0, fx, fy, r);
+    rg.addColorStop(0, 'rgba(0,0,0,.95)'); rg.addColorStop(0.5, 'rgba(0,0,0,.5)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalAlpha = 1; x.fillStyle = rg; x.fillRect(fx - r, fy - r, r * 2, r * 2);
+    for (let k = 0; k < 90; k++) { // le bord rongé en grains
+      x.globalAlpha = alea(0.4, 1);
+      const a = R() * Math.PI * 2, d = r * alea(0.4, 1.1);
+      point(x, fx + Math.cos(a) * d, fy + Math.sin(a) * d, alea(0.3, 1.2));
+    }
+  }
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+
+  cible.save();
+  cible.translate(o.x, o.y); cible.rotate(o.ang);
+  if (o.flou) cible.filter = `blur(${o.flou}px)`;
+  cible.globalAlpha = o.opacite ?? 1;
+  cible.drawImage(c, -lw / 2, -(L + pad), lw, lh);
+  cible.restore();
+  if (fondu !== null) {
+    const [fx, fy] = f.axe[Math.round(fondu * 34)];
+    const px = o.x + fx * Math.cos(o.ang) - fy * Math.sin(o.ang), py = o.y + fx * Math.sin(o.ang) + fy * Math.cos(o.ang);
+    poudre(cible, px, py, ...VENT, L * alea(1.2, 2.2), Math.round(L * 3), [...pal, ...pal2, '#ffffff']);
+  }
+}
+
+// --- autour des feuilles --------------------------------------------------------------
+/** Éclaboussures : des gouttes de toutes tailles, surtout petites. */
+function eclabousser(x, cx, cy, rx, ry, n, couleurs = ECLATS) {
+  for (let k = 0; k < n; k++) {
+    x.globalAlpha = alea(0.35, 0.95);
+    x.fillStyle = choix(couleurs);
+    point(x, cx + gauss() * rx, cy + gauss() * ry, Math.pow(R(), 4) * 2.2 + 0.25);
+  }
+  x.globalAlpha = 1;
+}
+/** Poudre : une traînée de pigment soufflée par le vent (dx, dy), qui s'éclaircit en s'éloignant. */
+function poudre(x, x0, y0, dx, dy, D, n, couleurs) {
+  const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+  for (let k = 0; k < n; k++) {
+    const t = Math.pow(R(), 1.5), e = gauss() * (3 + t * 22);
+    x.globalAlpha = (1 - t) * alea(0.25, 0.75);
+    x.fillStyle = choix(couleurs);
+    point(x, x0 + dx * t * D - dy * e, y0 + dy * t * D + dx * e, alea(0.3, 1.4) * (1 - t * 0.5));
+  }
+  x.globalAlpha = 1;
+}
+/** Lavis : une nappe de couleur aux bords déchirés, piquée d'étoiles. */
+function lavis(x, cx, cy, rx, ry, cols, { n = 40, alpha = 0.05, etoiles = 1 } = {}) {
+  const b0 = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2, k = alea(0.72, 1.15); return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]; });
+  const b = deformer(b0, 2, Math.min(rx, ry) * 0.3);
+  for (let k = 0; k < n; k++) {
+    const p = deformer(b, 3, Math.min(rx, ry) * 0.32);
+    const gx = cx + gauss() * rx * 0.25, gy = cy + gauss() * ry * 0.25;
+    const rg = x.createRadialGradient(gx, gy, 0, gx, gy, Math.max(rx, ry) * 1.1);
+    cols.forEach((c, i) => rg.addColorStop(i / (cols.length - 1), c));
+    x.globalAlpha = alpha; x.fillStyle = rg; remplir(x, p);
+  }
+  // granulation : le pigment se dépose en grains
+  for (let k = 0; k < rx * ry * 0.05; k++) {
+    x.globalAlpha = alea(0.05, 0.2); x.fillStyle = R() < 0.5 ? sombre(cols[0], 0.6) : choix(cols);
+    point(x, cx + gauss() * rx * 0.6, cy + gauss() * ry * 0.6, alea(0.3, 1));
+  }
+  // étoiles : la « galaxie »
+  const ne = Math.round(rx * ry * 0.006 * etoiles);
+  for (let k = 0; k < ne; k++) {
+    const r = Math.pow(R(), 4) * 1.9 + 0.3;
+    x.globalAlpha = alea(0.45, 1); x.fillStyle = R() < 0.85 ? '#ffffff' : '#ffe9c2';
+    if (r > 1.4) { x.shadowColor = '#ffffff'; x.shadowBlur = 4; }
+    point(x, cx + gauss() * rx * 0.55, cy + gauss() * ry * 0.55, r);
+    x.shadowBlur = 0;
+  }
+  x.globalAlpha = 1;
+}
+/** Tige : un trait fin qui s'affine, repassé trois fois. */
+function tige(x, pts, w0, w1, col = '#9a3a16') {
+  x.strokeStyle = col; x.lineCap = 'round';
+  for (let pass = 0; pass < 3; pass++) {
+    x.globalAlpha = 0.22;
+    const j = pass * 0.4;
+    for (let i = 0; i < pts.length - 1; i++) {
+      x.lineWidth = w0 + (w1 - w0) * (i / (pts.length - 1));
+      x.beginPath(); x.moveTo(pts[i][0] + gauss() * j, pts[i][1] + gauss() * j); x.lineTo(pts[i + 1][0], pts[i + 1][1]); x.stroke();
+    }
+  }
+  x.globalAlpha = 1;
+}
+/**
+ * Une branche : la tige de a à b, des feuilles en alternance tournées vers la pointe.
+ * o : a, c1, c2, b, n, Lmax, Lmin, ouverture (degrés), largeur (W/L), flou, alpha, sac
+ */
+function branche(x, o) {
+  const pts = bezier(o.a, o.c1, o.c2, o.b);
+  tige(x, pts.slice(Math.round(pts.length * (o.depuis ?? 0))), o.tige ?? 2.4, 0.5, o.couleurTige);
+  const feuilles = [];
+  for (let i = 0; i < o.n; i++) {
+    const t = Math.min(1, (o.depuis ?? 0.1) + (1 - (o.depuis ?? 0.1)) * (i / (o.n - 1)) + alea(-0.03, 0.03));
+    const k = Math.min(pts.length - 2, Math.round(t * (pts.length - 1)));
+    const [px, py] = pts[k], [qx, qy] = pts[k + 1];
+    const sens = Math.atan2(qx - px, -(qy - py));
+    const dernier = i === o.n - 1;
+    const cote = i % 2 ? 1 : -1;
+    const ang = dernier ? sens : sens + cote * rad((o.ouverture ?? 42) + alea(-14, 14)) * (1 - t * 0.35);
+    const L = (o.Lmax + (o.Lmin - o.Lmax) * t) * alea(0.85, 1.12);
+    feuilles.push({ x: px, y: py, ang, L, W: L * (o.largeur ?? 0.135) * alea(0.85, 1.2), courbe: alea(-0.28, 0.28), pal: palette(o.sac), flou: o.flou, alpha: o.alpha, couches: o.couches });
+  }
+  for (const f of feuilles) feuille(x, f);
+  return pts;
+}
+
+// --- les images ----------------------------------------------------------------------
+const images = {}; // nom → { canvas, l, h }
+function image(nom, l, h, dessin) {
+  const [c, x] = toile(l, h);
+  dessin(x);
+  images[nom] = { c, l, h };
+}
+
+const VENT = [-1, 0.45]; // le vent souffle vers la gauche, un peu vers le bas
+
+// bannière, coin droit : un fond (lavis, branche lointaine, poudre) et deux plans de branches qui ondulent séparément
+graine(11);
+image('ban-droite-fond', 920, 400, (x) => {
+  lavis(x, 890, 20, 190, 90, ['#3557ff', '#4a4dff', '#7a5cff', '#b06bff'], { n: 40 });
+  lavis(x, 760, 60, 90, 45, ['#ff5fae', '#c35cff', '#7b4dff'], { n: 26, alpha: 0.04, etoiles: 0.5 });
+  lavis(x, 935, 200, 60, 120, ['#7b4dff', '#c35cff', '#ff5fae'], { n: 30, alpha: 0.045 });
+  lavis(x, 620, 0, 120, 30, ['#5a7dff', '#9a7bff'], { n: 22, alpha: 0.035, etoiles: 0.5 });
+  branche(x, { a: [960, -50], c1: [880, -30], c2: [740, 10], b: [600, 70], n: 7, Lmax: 58, Lmin: 38, flou: 1.6, alpha: 0.05, sac: SAC_FOND, couches: 26, tige: 1.4 });
+  poudre(x, 720, 70, ...VENT, 260, 700, ['#ffffff', '#8fb0ff', '#ff9ac8', '#ffd36e']);
+  poudre(x, 840, 170, ...VENT, 200, 400, ['#ffffff', '#b07bff', '#4f6bff']);
+});
+graine(23);
+image('ban-droite-a', 920, 400, (x) => {
+  branche(x, { a: [960, -30], c1: [830, -40], c2: [650, 40], b: [430, 175], n: 11, Lmax: 118, Lmin: 60, ouverture: 44 });
+  feuille(x, { x: 360, y: 250, ang: rad(-118), L: 60, W: 8, courbe: 0.2, pal: P.aube, pal2: P.corail });
+  poudre(x, 380, 238, 1, -0.4, 120, 220, ['#ffffff', '#8fb0ff', '#ff6db0']);
+  eclabousser(x, 560, 120, 120, 70, 90);
+});
+graine(37);
+image('ban-droite-b', 920, 400, (x) => {
+  branche(x, { a: [960, 110], c1: [870, 110], c2: [730, 190], b: [580, 330], n: 8, Lmax: 104, Lmin: 56, ouverture: 40 });
+  branche(x, { a: [960, 270], c1: [900, 280], c2: [840, 330], b: [790, 395], n: 5, Lmax: 84, Lmin: 52 });
+  feuille(x, { x: 520, y: 360, ang: rad(-100), L: 50, W: 7, courbe: -0.2, pal: P.lilas, pal2: P.soir, flou: 0.8 });
+  eclabousser(x, 780, 150, 150, 90, 160);
+});
+
+// bannière, coin gauche
+graine(5);
+image('ban-gauche-fond', 440, 260, (x) => {
+  lavis(x, 30, 10, 140, 66, ['#3557ff', '#6a4dff', '#9a5cff'], { n: 36 });
+  poudre(x, 150, 40, 1, 0.5, 160, 380, ['#ffffff', '#8fb0ff', '#ffb3d9']);
+});
+graine(9);
+image('ban-gauche', 440, 260, (x) => {
+  branche(x, { a: [-40, -30], c1: [60, -20], c2: [170, 40], b: [310, 110], n: 8, Lmax: 88, Lmin: 50, ouverture: 46 });
+  branche(x, { a: [-40, 70], c1: [20, 90], c2: [80, 150], b: [160, 215], n: 6, Lmax: 72, Lmin: 46 });
+  eclabousser(x, 130, 70, 90, 50, 80);
+});
+
+// couronne autour de la photo ronde (photo de 156 px, 40 px de marge)
+graine(7);
+const AV = 156, MARGE = 40, Cc = AV / 2 + MARGE, Rc = AV / 2;
+image('couronne', Cc * 2, Cc * 2, (x) => {
+  const arc = (de, a, n, sens) => {
+    const pts = Array.from({ length: 40 }, (_, i) => { const d = rad(de + ((a - de) * i) / 39); return [Cc + (Rc + 3) * Math.cos(d), Cc + (Rc + 3) * Math.sin(d)]; });
+    tige(x, pts, 1.6, 0.6);
+    for (let i = 0; i < n; i++) {
+      const deg = de + ((a - de) * i) / (n - 1), d = rad(deg);
+      const milieu = 1 - Math.abs((i / (n - 1)) * 2 - 1);
+      const L = 22 + milieu * 18 + alea(0, 6);
+      // tangente au cercle (dans le sens du brin), ouverte vers l'extérieur pour ne pas couvrir la photo
+      const rot = rad(deg + (sens > 0 ? 180 : 0) - sens * alea(18, 38));
+      feuille(x, { x: Cc + (Rc + 3) * Math.cos(d), y: Cc + (Rc + 3) * Math.sin(d), ang: rot, L, W: L * 0.16, courbe: 0.18 * sens, pal: palette(), couches: 26, fondu: 0 });
+    }
+  };
+  arc(96, 212, 10, 1);
+  arc(284, 352, 6, -1);
+  eclabousser(x, Cc - 70, Cc + 50, 30, 40, 40);
+  eclabousser(x, Cc + 60, Cc - 70, 30, 20, 26);
+});
+
+// feuilles qui volent pendant la rafale
+graine(41);
+const VOL = [P.aube, P.galaxie, P.braise, P.lilas, P.soir, P.givre, P.corail, P.miel];
+VOL.forEach((pal, i) => {
+  const L = 62, W = 9;
+  image(`vol-${i}`, W * 3.4, L + 20, (x) => feuille(x, { x: W * 1.7, y: L + 10, ang: 0, L, W, courbe: alea(-0.25, 0.25), pal, pal2: palette(), couches: 30, fondu: 0 }));
+});
+
+// petit brin des cartes et des liens (base en bas à gauche)
+graine(3);
+image('brin', 100, 100, (x) => {
+  const pts = bezier([14, 96], [26, 80], [40, 62], [58, 44], 30);
+  tige(x, pts, 1.8, 0.6);
+  feuille(x, { x: 30, y: 74, ang: rad(68), L: 50, W: 7, courbe: -0.2, pal: P.braise, pal2: P.soir, fondu: 0 });
+  feuille(x, { x: 44, y: 58, ang: rad(26), L: 62, W: 8.5, courbe: 0.15, pal: P.aube, pal2: P.galaxie, fondu: 0 });
+  feuille(x, { x: 52, y: 50, ang: rad(-6), L: 46, W: 6.5, courbe: 0.2, pal: P.lilas, pal2: P.givre, fondu: 0 });
+  eclabousser(x, 62, 34, 14, 12, 18);
+});
+
+// fenêtre d'un jeu : coin droit de la bannière
+graine(31);
+image('jeu', 320, 170, (x) => {
+  lavis(x, 300, 0, 130, 70, ['#3557ff', '#6a4dff', '#9a5cff'], { n: 36 });
+  branche(x, { a: [350, -20], c1: [300, -10], c2: [230, 30], b: [140, 95], n: 8, Lmax: 64, Lmin: 38 });
+  branche(x, { a: [350, 70], c1: [310, 80], c2: [270, 120], b: [230, 165], n: 4, Lmax: 50, Lmin: 36 });
+  eclabousser(x, 240, 60, 60, 30, 50);
+});
+
+// --- sortie --------------------------------------------------------------------------
+const exporter = location.hash === '#export';
+const sortie = {};
+if (!exporter) {
+  // aperçu : la bannière entière, comme sur le site
+  const ban = document.createElement('canvas'); ban.width = 1440 * S; ban.height = 340 * S;
+  ban.style.width = '1440px'; ban.style.borderRadius = '8px'; ban.style.margin = '16px';
+  const bx = ban.getContext('2d'); bx.fillStyle = '#ff6a00'; bx.fillRect(0, 0, ban.width, ban.height);
+  for (const n of ['ban-droite-fond', 'ban-droite-b', 'ban-droite-a']) bx.drawImage(images[n].c, ban.width - images[n].c.width, 0);
+  for (const n of ['ban-gauche-fond', 'ban-gauche']) bx.drawImage(images[n].c, 0, 0);
+  document.body.prepend(ban);
+}
+for (const [nom, { c, l, h }] of Object.entries(images)) {
+  if (exporter) { sortie[nom] = c.toDataURL('image/webp', QUALITE); continue; }
+  for (const fond of ['', 'sombre']) {
+    const fig = document.createElement('figure');
+    fig.innerHTML = `<div class="${fond}"></div><figcaption>${nom} · ${l}×${h}</figcaption>`;
+    const img = new Image(); img.src = c.toDataURL('image/png'); img.width = l; img.height = h;
+    fig.firstChild.append(img);
+    document.getElementById('vue').append(fig);
+  }
+}
+if (exporter) document.getElementById('sortie').textContent = JSON.stringify(sortie);
+</script>
+</body>
+</html>

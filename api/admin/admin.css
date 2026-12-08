@@ -425,7 +425,7 @@ body.range-groupe .arbre summary:not(:has(.puce[title])){outline-color:var(--lig
    Automne : en-tête-bannière, fenêtres à bannière, boutons
    ========================================================================== */
 .top{background:radial-gradient(60% 160% at 22% -30%,#ffa24a,transparent 60%),linear-gradient(100deg,#ff7a1f,#ff6a1a 55%,#ec4f16);color:var(--encre);border-bottom:0;overflow:hidden}
-.top::after{content:"";position:absolute;right:-8px;top:-18px;width:92px;height:92px;background:url(/static/brin.svg) no-repeat center/contain;transform:rotate(-24deg);pointer-events:none}
+.top::after{content:"";position:absolute;right:-8px;top:-18px;width:92px;height:92px;background:url(/static/brin.webp) no-repeat center/contain;transform:rotate(-24deg);pointer-events:none}
 .top>*{position:relative;z-index:1}
 .marque i{width:10px;height:15px;border-radius:0 100% 0 100%;rotate:35deg;background:linear-gradient(135deg,#d9edff,#4d8dff 55%,#3f238f)}
 .espaces a{color:color-mix(in srgb,var(--encre) 70%,transparent);font-weight:500}
@@ -450,7 +450,7 @@ body.range-groupe .arbre summary:not(:has(.puce[title])){outline-color:var(--lig
   animation:deplie .45s cubic-bezier(.2,1.1,.4,1) both}
 @keyframes deplie{from{opacity:0;transform:translateY(16px) scale(.96) rotate(-.6deg);filter:blur(4px)}}
 .dialogue{padding:0 20px 20px;overflow:hidden}
-.dialogue::before{content:"";display:block;height:58px;margin:0 -20px 2px;background:url(/static/brin.svg) no-repeat right -6px top -14px/86px,
+.dialogue::before{content:"";display:block;height:58px;margin:0 -20px 2px;background:url(/static/brin.webp) no-repeat right -6px top -14px/86px,
   radial-gradient(60% 180% at 20% -40%,#ffa24a,transparent 60%),linear-gradient(100deg,#ff7a1f,#ff6a1a 55%,#ec4f16)}
 .dialogue h2{margin-top:-2px}
 .dialogue.large{overflow:auto}
