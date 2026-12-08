@@ -133,6 +133,9 @@ const glisse = {
       if (!cible || e.defaultPrevented || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       const doux = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // on parcourt la page : un coup de vent vertical, qui monte si on descend
+      const bas = cible.getBoundingClientRect().top > 0;
+      if (Math.abs(cible.getBoundingClientRect().top) > 40) (window as any).rafale?.(bas ? 1 : -1, 6, 'y');
       cible.scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'start' });
       history.replaceState(history.state, '', a.hash);
     }, true); // phase de capture : avant le routeur d'Astro, qui sauterait directement

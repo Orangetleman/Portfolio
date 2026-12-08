@@ -226,6 +226,9 @@ a.pil:hover{border-color:var(--texte)}
 @keyframes vt-fondu-out{to{opacity:0}}
 @keyframes vt-fondu-in{from{opacity:0;transform:translateY(16px);filter:blur(5px)}}
 ::view-transition-group(*){animation-duration:.45s;animation-timing-function:var(--ease)}
+/* entre onglets, toute la page part avec le vent : les cartes ne gardent leur propre transition
+   que pour l'ouverture d'un projet (l'aperçu devient l'en-tête de sa page) */
+html:is([data-astro-transition=forward],[data-astro-transition=back]) main [data-astro-transition-scope]{view-transition-name:none!important}
 [data-astro-transition=fondu]::view-transition-old(contenu){animation:vt-fondu-out .2s var(--ease) both}
 [data-astro-transition=fondu]::view-transition-new(contenu){animation:vt-fondu-in .4s var(--ease) .08s both}
 @keyframes monte{from{opacity:0;transform:translate(calc(var(--sens,1) * 26px),8px) rotate(calc(var(--sens,1) * .7deg));filter:blur(4px)}}
@@ -406,6 +409,10 @@ html[data-ban=haute]{--hb:340px}
 .rafale .ban-coin .b{animation-delay:.08s}
 .rafale .ban-coin .fond{animation:souffle-lavis 1.6s var(--ease)}
 .rafale .couronne{animation:frisson 1.2s var(--ease)}
+/* vent vertical (on parcourt la page) : les branches se soulèvent ou s'abaissent */
+.rafale-v .ban-coin .a,.rafale-v .ban-coin .b{animation:souleve 1.6s var(--ease)}
+.rafale-v .ban-coin .b{animation-delay:.08s}
+@keyframes souleve{30%{transform:translateY(calc(var(--sens,1) * -8px)) rotate(calc(var(--sens,1) * var(--g) * -3deg))}65%{transform:translateY(calc(var(--sens,1) * 3px)) rotate(calc(var(--sens,1) * var(--g) * 1deg))}}
 /* vent vers la gauche (--sens 1) : rotation positive autour du coin d'attache, le bas des branches part à gauche */
 @keyframes plie{25%{transform:rotate(calc(var(--sens,1) * 5deg)) skewX(calc(var(--sens,1) * -3deg))}60%{transform:rotate(calc(var(--sens,1) * -1.6deg))}}
 @keyframes souffle-lavis{30%{transform:translateX(calc(var(--sens,1) * -22px)) scale(1.05);opacity:.75}}

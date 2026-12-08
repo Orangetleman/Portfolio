@@ -61,6 +61,9 @@ const n = (k: number) => pluriel(k, 'projet');
     for (const b of boutons) b.addEventListener('click', () => {
       const f = b.dataset.filtre!;
       if (b.getAttribute('aria-pressed') === 'true') return;
+      // le vent suit l'ordre des filtres, comme entre les onglets
+      const avant = boutons.findIndex((x) => x.getAttribute('aria-pressed') === 'true');
+      (window as any).rafale?.(boutons.indexOf(b) > avant ? 1 : -1, 5);
       if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return appliquer(f);
       const html = document.documentElement;
       const nommer = (on: boolean) => lignes.forEach((l) => (l.style.viewTransitionName = on ? `ligne-${l.dataset.slug}` : ''));
