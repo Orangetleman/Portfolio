@@ -1,6 +1,9 @@
 ---
-// Rafale : quand la page change, quelques feuilles peintes traversent la bannière dans le sens du mouvement
-// et les branches de la bannière plient sous le même vent (lib/vent.ts). Le vent n'existe que quand quelque chose bouge (docs/direction-artistique.md).
+// Rafale : le vent suit le mouvement de la navigation (lib/vent.ts, docs/direction-artistique.md).
+// - D'un onglet à l'autre (on se déplace de côté) : quelques feuilles traversent la bannière, les branches plient.
+// - En entrant dans un projet (on va en profondeur) : le vent part du point cliqué, les feuilles foncent vers nous
+//   en grossissant et en se floutant ; en ressortant, elles reviennent de nous vers la carte du projet.
+// - En parcourant une page : un coup de vent vertical, léger.
 import { u } from '../lib/contenu';
 const MODELES = Array.from({ length: 8 }, (_, i) => u(`/peint/vol-${i}.webp`));
 ---
@@ -65,10 +68,77 @@ const MODELES = Array.from({ length: 8 }, (_, i) => u(`/peint/vol-${i}.webp`));
   }
   (window as any).rafale = rafale;
 
-  // La rafale part une fois la nouvelle page en place (avant, l'écran est figé par la transition).
-  // Le sens est celui de la transition jouée (Base.astro le déduit de l'ordre des onglets) ;
-  // ailleurs (ouverture d'un projet, retour), le vent souffle vers la gauche.
+  /**
+   * Plongée : sgn 1, les feuilles partent de o, petites et nettes, et foncent hors de l'écran en grossissant
+   * (elles passent devant nous, donc floues) ; sgn -1, l'inverse : elles arrivent de nous et se posent vers o.
+   */
+  function plongee(sgn: 1 | -1, o: [number, number], combien = 11) {
+    if (calme()) return;
+    const vol = document.querySelector<HTMLElement>('.vol');
+    if (!vol) return;
+    (window as any).vent?.plonge(o[0], o[1], sgn);
+    const modeles = [...vol.querySelectorAll<HTMLImageElement>('img.modele')];
+    const loin = Math.hypot(innerWidth, innerHeight) * 0.62;
+    for (let i = 0; i < combien; i++) {
+      const el = modeles[(i * 5 + Math.floor(Math.random() * 3)) % modeles.length].cloneNode() as HTMLImageElement;
+      el.className = 'volante';
+      el.hidden = false;
+      vol.append(el);
+      // directions réparties autour du point, un peu au hasard
+      const ang = ((i + Math.random() * 0.8) / combien) * Math.PI * 2, dx = Math.cos(ang), dy = Math.sin(ang);
+      const pres = 15 + Math.random() * 45, mi = loin * (0.3 + Math.random() * 0.15), fin = loin * (0.95 + Math.random() * 0.4);
+      const gros = 2.6 + Math.random() * 1.6, r0 = Math.random() * 360, tours = (90 + Math.random() * 200) * (Math.random() < 0.5 ? -1 : 1);
+      // une feuille vue de loin, au milieu, puis tout près
+      const etats = [
+        { d: pres, s: 0.28 + Math.random() * 0.15, f: 0, r: r0, y: 0 },
+        { d: mi, s: 1, f: 0.5, r: r0 + tours * 0.45, y: 150 },
+        { d: fin, s: gros, f: 4 + Math.random() * 4, r: r0 + tours, y: 330 },
+      ];
+      if (sgn < 0) etats.reverse();
+      const cle = (e: (typeof etats)[0]) => ({
+        transform: `translate(${o[0] + dx * e.d - 15}px, ${o[1] + dy * e.d - 41}px) rotate(${e.r}deg) rotateY(${e.y}deg) scale(${e.s})`,
+        filter: `blur(${e.f}px)`,
+      });
+      el.animate([
+        { ...cle(etats[0]), opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { ...cle(etats[1]), offset: sgn > 0 ? 0.55 : 0.45 },
+        { opacity: 1, offset: 0.82 },
+        { ...cle(etats[2]), opacity: 0 },
+      ], {
+        duration: 1150 + Math.random() * 500, delay: i * 40 + Math.random() * 80, fill: 'both',
+        // en plongée la feuille accélère en approchant ; en remontant elle ralentit en s'éloignant
+        easing: sgn > 0 ? 'cubic-bezier(.45,0,.85,.55)' : 'cubic-bezier(.15,.45,.55,1)',
+      }).finished.then(() => el.remove());
+    }
+  }
+  (window as any).plongee = plongee;
+
+  // Le dernier endroit touché : c'est de là que part une plongée.
+  let touche: [number, number] | null = null, quand = 0;
+  addEventListener('pointerdown', (e) => { touche = [e.clientX, e.clientY]; quand = performance.now(); }, true);
+
+  // Le vent part une fois la nouvelle page en place (avant, l'écran est figé par la transition).
+  // Base.astro a choisi la transition : forward / back (onglets), plonge / remonte (profondeur), fondu (à côté).
+  let depuis = '';
+  document.addEventListener('astro:before-preparation', (e: any) => { depuis = e.from.pathname; });
   document.addEventListener('astro:after-swap', () => {
-    rafale(document.documentElement.dataset.astroTransition === 'back' ? -1 : 1);
+    const sens = document.documentElement.dataset.astroTransition;
+    if (sens === 'forward' || sens === 'back') return rafale(sens === 'back' ? -1 : 1);
+    if (sens === 'plonge') {
+      const recent = touche && performance.now() - quand < 4000;
+      return plongee(1, recent ? touche! : [innerWidth / 2, innerHeight * 0.35]);
+    }
+    if (sens === 'remonte') {
+      // on revient vers la carte du projet qu'on quitte, si elle est là
+      const carte = [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')]
+        .find((a) => new URL(a.href).pathname.replace(/\/$/, '') === depuis.replace(/\/$/, ''));
+      const r = carte?.getBoundingClientRect();
+      const o: [number, number] = r && r.bottom > 0 && r.top < innerHeight
+        ? [r.left + r.width / 2, r.top + Math.min(r.height / 2, 120)] : [innerWidth / 2, innerHeight * 0.4];
+      return plongee(-1, o, 9);
+    }
+    // à côté (d'un projet à un autre) : le vent tourne juste un peu
+    (window as any).vent?.frisson();
   });
 </script>

@@ -55,6 +55,7 @@ CREATE TABLE groupe (
   date_fin        TEXT,
   id_parent       INTEGER REFERENCES groupe(id_fiche) ON DELETE SET NULL,
   id_organisation INTEGER REFERENCES organisation(id_organisation) ON DELETE SET NULL,
+  filtre          TEXT,   -- libellé du filtre de la page Projets ; NULL : pas un filtre
   CHECK (id_parent IS NULL OR id_parent <> id_fiche)
 );
 

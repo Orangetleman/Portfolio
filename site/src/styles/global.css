@@ -114,7 +114,7 @@ details.arch[open] summary::before{transform:rotate(45deg)}
 /* page projet */
 .retour{display:inline-block;color:var(--doux);font-size:14px;padding:6px 0;margin-bottom:18px;text-decoration:none;transition:color .2s,transform .3s var(--ease)}
 .retour:hover{color:var(--texte);transform:translateX(-3px)}
-.pj h1{font-size:clamp(34px,5vw,56px);line-height:1.02;width:fit-content}
+.pj h1:not(.ap *){font-size:clamp(34px,5vw,56px);line-height:1.02;width:fit-content}
 .pj h1 small{display:block;font-size:.4em;font-weight:500;color:var(--doux);letter-spacing:0;margin-top:6px}
 .pj .acc{font-size:18px;color:var(--doux);max-width:62ch;margin:12px 0 26px}
 .vivant{position:relative}
@@ -231,6 +231,16 @@ a.pil:hover{border-color:var(--texte)}
 html:is([data-astro-transition=forward],[data-astro-transition=back]) main [data-astro-transition-scope]{view-transition-name:none!important}
 [data-astro-transition=fondu]::view-transition-old(contenu){animation:vt-fondu-out .2s var(--ease) both}
 [data-astro-transition=fondu]::view-transition-new(contenu){animation:vt-fondu-in .4s var(--ease) .08s both}
+/* en profondeur : on traverse la page qu'on quitte (elle grossit et se floute) et la suivante arrive de plus loin ;
+   en remontant, l'inverse */
+@keyframes vt-traverse{to{opacity:0;transform:scale(1.06);filter:blur(8px)}}
+@keyframes vt-de-loin{from{opacity:0;transform:scale(.96);filter:blur(6px)}}
+@keyframes vt-recule{to{opacity:0;transform:scale(.95);filter:blur(6px)}}
+@keyframes vt-de-pres{from{opacity:0;transform:scale(1.05);filter:blur(8px)}}
+[data-astro-transition=plonge]::view-transition-old(contenu){animation:vt-traverse .3s cubic-bezier(.5,0,.9,.5) both;transform-origin:50% 30%}
+[data-astro-transition=plonge]::view-transition-new(contenu){animation:vt-de-loin .5s var(--ease) .1s both;transform-origin:50% 30%}
+[data-astro-transition=remonte]::view-transition-old(contenu){animation:vt-recule .28s var(--ease) both;transform-origin:50% 30%}
+[data-astro-transition=remonte]::view-transition-new(contenu){animation:vt-de-pres .5s var(--ease) .08s both;transform-origin:50% 30%}
 @keyframes monte{from{opacity:0;transform:translate(calc(var(--sens,1) * 26px),8px) rotate(calc(var(--sens,1) * .7deg));filter:blur(4px)}}
 .st{animation:monte .7s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms + 80ms)}
 @media(prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
@@ -406,11 +416,13 @@ html[data-ban=haute]{--hb:340px}
 main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column}
 .tete{position:relative;width:100%;max-width:1240px;margin:0 auto;padding:0 calc(var(--pad) + 4px) 26px;min-height:calc(var(--hb) - var(--h-top) - 40px);
   display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:var(--encre-ban)}
-.tete h1{font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.035em;font-weight:700}
+.tete h1:not(.ap *){font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.035em;font-weight:700}
 .tete .mono{color:color-mix(in srgb,var(--encre-ban) 70%,transparent)}
 .tete .vh{margin:0;align-items:flex-end}
-.tete .retour{color:color-mix(in srgb,var(--encre-ban) 75%,transparent);margin:0}
-.tete .retour:hover{color:var(--encre-ban)}
+/* posé sur la bannière, parfois sur une branche peinte : une pastille de la couleur de la bannière, à peine givrée */
+.tete .retour{color:color-mix(in srgb,var(--encre-ban) 82%,transparent);margin:0 0 0 -11px;padding:5px 13px 5px 11px;border-radius:999px;font-weight:500;
+  background:color-mix(in srgb,var(--ban) 55%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:color .2s,background-color .3s,transform .3s var(--ease)}
+.tete .retour:hover{color:var(--encre-ban);background:color-mix(in srgb,var(--ban) 80%,#fff 20%)}
 .pied{position:relative;z-index:1;width:100%;max-width:1240px;margin:0 auto;background:var(--feuille)}
 
 /* petite feuille devant les intitulés de section */
@@ -504,11 +516,11 @@ dialog.photo[open]{animation:photo-in .5s var(--ease)}
   .page{border-radius:22px 22px 0 0}
   .idn{grid-template-columns:1fr;margin-top:-76px;--av:120px}
   .av-cadre{margin-left:22px}
-  .tete h1{font-size:clamp(34px,10vw,48px)}
+  .tete h1:not(.ap *){font-size:clamp(34px,10vw,48px)}
 }
 @media(prefers-reduced-motion:reduce){.ban-brise,.couronne{animation:none!important}.vol{display:none}}
 .pj-tete{display:grid;gap:8px;justify-items:start}
-.pj-tete h1{font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.035em;color:var(--encre-ban)}
+.pj-tete h1:not(.ap *){font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.035em;color:var(--encre-ban)}
 .pj-tete h1 small{color:color-mix(in srgb,var(--encre-ban) 72%,transparent)}
 .pj .acc{margin-top:0}
 .selection .mot{margin-top:0}

@@ -1157,6 +1157,7 @@ function formulaire(type, d) {
     h('aside', { class: 'reglages' }, visib,
       champ('Type', liste(d, 'type', [['etablissement', 'Établissement'], ['formation', 'Formation'], ['equipe', 'Équipe'], ['evenement', 'Événement'], ['collection', 'Collection']])),
       champ('Dans', liste(d, 'parent', [[null, '—'], ...groupes])),
+      champ('Filtre sur la page Projets', texte(d, 'filtre', { placeholder: 'libellé court, ex. « Perso »' })),
       champ('Organisation', liste(d, 'organisation', [[null, '—'], ...orgs])),
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' }, champ('Début', mois(d, 'debut')), champ('Fin', mois(d, 'fin'))), slug),
   ];

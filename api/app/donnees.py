@@ -43,7 +43,8 @@ def connecter(chemin: Path | str | None = None) -> sqlite3.Connection:
 # Colonnes ajoutées après coup : une base existante les reçoit au démarrage.
 MIGRATIONS = {'media': [('nom_original', 'TEXT'), ('poids', 'INTEGER'), ('dossier', 'TEXT'), ('ajoute_le', 'TEXT')],
               'visite': [('visiteur', 'TEXT'), ('appareil', 'TEXT')],
-              'traduction': [('auto', 'INTEGER NOT NULL DEFAULT 0')]}
+              'traduction': [('auto', 'INTEGER NOT NULL DEFAULT 0')],
+              'groupe': [('filtre', 'TEXT')]}
 
 
 def _migrer(c):
@@ -268,10 +269,12 @@ def ecrire_groupe(c, g: dict, ordre: int | None = None, parent: bool = True) -> 
     idf = _fiche(c, 'groupe', g, ordre)
     org = _id(c, 'organisation', 'id_organisation', g['organisation'], 'organisation') if g.get('organisation') else None
     try:
-        c.execute('INSERT INTO groupe(id_fiche, type_groupe, date_debut, date_fin, id_organisation) VALUES(?,?,?,?,?) '
+        # filtre : libellé court du filtre de la page Projets (vide : le groupe n'en est pas un)
+        filtre = (g.get('filtre') or '').strip() or None
+        c.execute('INSERT INTO groupe(id_fiche, type_groupe, date_debut, date_fin, id_organisation, filtre) VALUES(?,?,?,?,?,?) '
                   'ON CONFLICT(id_fiche) DO UPDATE SET type_groupe=excluded.type_groupe, date_debut=excluded.date_debut, '
-                  'date_fin=excluded.date_fin, id_organisation=excluded.id_organisation',
-                  (idf, g.get('type'), g.get('debut'), g.get('fin'), org))
+                  'date_fin=excluded.date_fin, id_organisation=excluded.id_organisation, filtre=excluded.filtre',
+                  (idf, g.get('type'), g.get('debut'), g.get('fin'), org, filtre))
     except sqlite3.IntegrityError:
         raise Invalide('type de groupe invalide')
     c.execute('DELETE FROM regle WHERE id_groupe=?', (idf,))
@@ -458,6 +461,8 @@ def lire_groupe(c, idf) -> dict:
                   'LEFT JOIN fiche pf ON pf.id_fiche=g.id_parent WHERE f.id_fiche=?', (idf,)).fetchone()
     g = _lire_fiche(r)
     g.update({'type': r['type_groupe'], 'parent': r['parent_slug'], 'visibilite': r['visibilite']})
+    if r['filtre']:
+        g['filtre'] = r['filtre']
     for k, col in (('organisation', 'org'), ('debut', 'date_debut'), ('fin', 'date_fin')):
         if r[col] is not None or k in ('debut', 'fin') and r['type_groupe'] in ('formation', 'etablissement'):
             g[k] = r[col]

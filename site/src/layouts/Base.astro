@@ -105,10 +105,12 @@ const glisse = {
     const ORDRE = ['/', '/projets', '/parcours', '/passions', '/contact'];
     const rang = (u: URL) => ORDRE.indexOf(u.pathname.replace(/\/$/, '') || '/');
 
-    // Sens de la transition : glissement entre onglets, fondu ailleurs (ouverture d'un projet, retour, 404).
+    // Sens de la transition : glissement entre onglets (on va de côté) ; plonge / remonte quand on entre dans
+    // une page plus profonde (un projet) ou qu'on en ressort ; fondu ailleurs.
+    const profondeur = (u: URL) => u.pathname.split('/').filter(Boolean).length;
     document.addEventListener('astro:before-preparation', (e: any) => {
-      const a = rang(e.from), b = rang(e.to);
-      e.direction = a >= 0 && b >= 0 && a !== b ? (b > a ? 'forward' : 'back') : 'fondu';
+      const a = rang(e.from), b = rang(e.to), pa = profondeur(e.from), pb = profondeur(e.to);
+      e.direction = a >= 0 && b >= 0 && a !== b ? (b > a ? 'forward' : 'back') : pb > pa ? 'plonge' : pb < pa ? 'remonte' : 'fondu';
     });
 
     // <html> garde ses attributs d'une page à l'autre : on reprend ceux de la nouvelle (bannière, couleur)
@@ -135,7 +137,7 @@ const glisse = {
       const doux = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       // on parcourt la page : un coup de vent vertical, qui monte si on descend
       const bas = cible.getBoundingClientRect().top > 0;
-      if (Math.abs(cible.getBoundingClientRect().top) > 40) (window as any).rafale?.(bas ? 1 : -1, 6, 'y');
+      if (Math.abs(cible.getBoundingClientRect().top) > 40) (window as any).rafale?.(bas ? 1 : -1, 4, 'y');
       cible.scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'start' });
       history.replaceState(history.state, '', a.hash);
     }, true); // phase de capture : avant le routeur d'Astro, qui sauterait directement

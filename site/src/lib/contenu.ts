@@ -77,19 +77,29 @@ export function cadre(p: any): string {
   return t('Perso');
 }
 
-/** Familles du filtre de la page Projets. */
-export function familles(p: any): string[] {
-  const f: string[] = [];
-  const g = p.groupes ?? [];
-  if (g.includes('iut-orsay')) f.push('but');
-  if (g.some((x: string) => x.startsWith('nsi-') || x === 'lycee')) f.push('lycee');
-  if (!g.length) f.push('perso');
-  if ((p.tags ?? []).includes('jeu')) f.push('jeu');
-  return f;
+// Filtres de la page Projets : les groupes qui ont un libellé de filtre dans l'admin, dans leur ordre.
+// Un projet est dans un filtre s'il est dans le groupe, dans l'un de ses sous-groupes, ou s'il en suit les règles.
+function respecte(p: any, r: any): boolean {
+  const v = String(r.valeur), op = r.operateur;
+  if (r.champ === 'tag' || r.champ === 'categorie_tag') {
+    const valeurs: string[] = r.champ === 'tag' ? (p.tags ?? []) : (p.tags ?? []).map((x: string) => tags.find((g) => g.slug === x)?.categorie);
+    const dedans = valeurs.includes(v);
+    return op === '=' ? dedans : op === '!=' ? !dedans : false;
+  }
+  const x = String({ statut: p.statut, type_fiche: 'projet', annee: (p.debut ?? '').slice(0, 4) }[r.champ as string] ?? '');
+  if (!x) return false;
+  return ({ '=': x === v, '!=': x !== v, '>=': x >= v, '<=': x <= v } as Record<string, boolean>)[op] ?? false;
 }
-export const FILTRES = [
-  ['tout', t('Tout')], ['but', t('BUT')], ['lycee', t('Lycée')], ['perso', t('Perso')], ['jeu', t('Jeux')],
-] as const;
+function contient(g: any, p: any): boolean {
+  if ((p.groupes ?? []).includes(g.slug)) return true;
+  if (g.regles?.length && g.regles.every((r: any) => respecte(p, r))) return true;
+  return groupes.some((x) => x.parent === g.slug && contient(x, p));
+}
+const groupesFiltres = groupes.filter((g) => rempli(g.filtre));
+
+/** Les filtres (slugs de groupes) dont fait partie un projet. */
+export const familles = (p: any): string[] => groupesFiltres.filter((g) => contient(g, p)).map((g) => g.slug);
+export const FILTRES: [string, string][] = [['tout', t('Tout')], ...groupesFiltres.map((g): [string, string] => [g.slug, g.filtre])];
 
 export const enCours = (p: any) => p.statut === 'en_cours';
 

@@ -128,11 +128,17 @@ bouge** :
 - Changement d'onglet : une rafale traverse la bannière dans le sens de la navigation (quelques
   feuilles, certaines floues au premier plan), les bouquets plient, l'ancienne page s'envole
   (glissement, légère rotation, flou) et la nouvelle se pose.
-- Ouverture d'un projet : son aperçu grandit jusqu'à devenir l'en-tête de la page, le titre
-  rejoint la bannière, qui prend la couleur du projet.
+- Ouverture d'un projet (on va en profondeur, pas de côté) : son aperçu grandit jusqu'à devenir
+  l'en-tête de la page, le titre rejoint la bannière, qui prend la couleur du projet. Le vent part
+  du point cliqué : les feuilles foncent vers nous en grossissant et en se floutant, les branches
+  s'écartent, la bannière s'approche un instant. En ressortant, l'inverse : les feuilles reviennent
+  se poser vers la carte du projet. D'un projet à un autre, les branches frémissent seulement.
+- Parcourir une page (lien vers une section) : un coup de vent vertical, léger.
 - Entrée des sections : portées par la brise (léger décalage, rotation, flou qui se dissipe).
 - Fenêtre d'un jeu : elle s'ouvre depuis la jaquette et s'y referme ; son bouquet se déplie.
-- Filtres : les projets restants se replacent, les autres s'effacent.
+- Filtres : les projets restants se replacent, les autres s'effacent ; les branches frémissent sur
+  place (on trie, on ne se déplace pas). Les filtres sont les groupes qui ont un libellé de filtre
+  dans l'admin.
 - Changement de thème : fondu de toute la page.
 - **Règle générale : aucun changement brusque.** Tout ce qui déplace la vue ou change ce qui est
   affiché s'anime : un lien vers un endroit de la même page fait glisser jusqu'à lui (jamais de
