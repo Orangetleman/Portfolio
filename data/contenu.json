@@ -2,7 +2,7 @@
   "_lisez_moi": "Contenu de la V1, lu par le site Astro. Même structure que le modèle (docs/modele-donnees.md), aplatie pour être éditable à la main. Les champs « A_ECRIRE » sont à remplir par toi.",
   "moi": {
     "prenom": "Christophe",
-    "nom": "De Almeida",
+    "nom": "DE ALMEIDA",
     "titre": "Étudiant en BUT informatique, IUT d'Orsay",
     "ville": "Orsay",
     "bio": "A_ECRIRE (facultatif) : deux lignes factuelles au plus, pas de slogan.",
