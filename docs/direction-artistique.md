@@ -29,34 +29,59 @@ Les tons crème, brun et ocre, avec des titres en serif, font « site généré 
 portfolio les écarte : base neutre et froide, titres en grotesque, et chaque projet arrive avec
 sa couleur et son aperçu.
 
-Ambiance retenue : **Automne** (8 décembre 2026), tirée du thème Discord de Christophe
-(« Brise automnale », « Feuillage d'automne », « Matin couleur d'automne ») : une bannière orange
-vif traversée de feuilles orange, corail, bleues et violettes. Elle remplace Nuit. Base prune
-(ni brun ni crème), titres toujours en grotesque.
+Ambiance retenue : **Automne** (8 décembre 2026), construite à partir du thème Discord de
+Christophe (« Brise automnale », « Feuillage d'automne », « Matin couleur d'automne ») : une
+bannière orange vif traversée de feuilles orange, corail, bleues, violettes et blanches, et un
+corps de carte mauve pâle. Elle remplace Nuit. Base prune (ni brun ni crème), titres en grotesque.
+
+### La construction : une bannière, une feuille posée dessus
+
+Chaque page est une carte de profil. En haut, **la bannière** : un champ de couleur (orange ;
+la couleur du projet sur sa page), un grain de papier, des traînées de lumière que la brise
+déplace, et deux **bouquets** de feuilles qui entrent par les bords en laissant le milieu libre.
+Le titre de la page est posé sur la bannière, en grand, à l'encre sombre. Puis **la feuille** :
+la page elle-même, coins hauts arrondis, qui chevauche la bannière. À l'accueil, la photo est
+ronde, à cheval sur les deux, avec sa couronne de feuilles et sa pastille de disponibilité.
+
+La bannière ne se recharge jamais d'une page à l'autre : seules sa couleur et sa hauteur glissent.
 
 | Jeton | Sombre | Clair |
 |---|---|---|
-| fond | `#100a12` | `#efe7ea` |
-| surface | `#190f1a` | `#faf5f7` |
-| surface 2 | `#221624` | `#e4d8dd` |
-| ligne | `#30202f` | `#d9cad1` |
-| ligne forte | `#47304a` | `#c1abb6` |
-| texte | `#f7edf1` | `#1e1220` |
-| texte doux | `#c8b1c0` | `#57414f` |
-| texte pâle | `#957c92` | `#7a6372` |
-| accent (orange) | `#ff6a1a` | `#c2410c` |
+| fond (autour de la feuille) | `#0b060d` | `#dccbd2` |
+| feuille (la page) | `#140c16` | `#f2e9ed` |
+| surface (cartes, panneaux) | `#1d121f` | `#fcf8fa` |
+| surface 2 | `#29192c` | `#e8dbe1` |
+| ligne | `#342237` | `#ddcdd5` |
+| ligne forte | `#4c3350` | `#c5aebb` |
+| texte | `#f8eef2` | `#1e1220` |
+| texte doux | `#c9b2c1` | `#584250` |
+| texte pâle | `#977f95` | `#7b6473` |
+| accent (orange de la bannière) | `#ff6a1a` | `#c2410c` |
+| encre (texte posé sur la bannière) | `#1d0c12` | `#1d0c12` |
+| taupe (boutons secondaires) | `#3e2c42` | `#5a4a52` |
 
-Feuilles (décor seulement, jamais pour du texte) : orange `#ff7a1f`, corail `#ff5a6e`,
-bleu `#4d8dff`, violet `#9370f0`, or `#ffb52e` (versions plus foncées en clair).
+### Les feuilles
 
-Signature : quelques feuilles traversent lentement la page derrière le contenu, une couronne de
-feuilles qui frémit autour de la photo, une lueur orange en haut de page, et une feuille comme
-marque et favicon. Comme sur Discord, l'animation reste discrète et en boucle lente.
+Dessinées par le code (`site/src/lib/feuilles.ts`), jamais des images : une nervure courbe,
+deux moitiés de largeur différente, un bord lisse, denté ou découpé en plume, un dégradé de la
+base à la pointe et une moitié éclaircie pour qu'elle paraisse pliée. Six teintes : feu, braise,
+ciel, lilas, or, givre. Trois plans de profondeur : celles du fond floues, celles de devant
+ombrées. Elles servent au décor, jamais au texte, et **jamais en pluie sur la page** : elles
+sont attachées à un bord (bouquets, couronne, brin dans un coin).
 
-Le mode suit le système.
+### Composants
 
-Couleurs des projets : Portail `#3fc79a`, Philo `#e0a25a`, Industrialist `#ff7a2e`,
-Leafy Life `#8fd45f`, Bobs `#ac8ff0` (variantes plus foncées en mode clair).
+- **Onglets** : une pilule givrée sur la bannière ; l'onglet actif est une pastille qui glisse.
+  En défilant, l'en-tête devient une vitre de la couleur de la page et son encre s'éclaircit.
+- **Cartes** : panneaux sur la feuille ; au survol elles se lèvent, leur bord prend la couleur du
+  projet, et un brin de feuilles se glisse dans leur coin.
+- **Lignes** (activité, contact) : au survol, une plaque se déroule de gauche à droite avec un
+  brin au bout, comme la « Brise automnale ».
+- **Boutons** : action principale en dégradé or → orange → corail, encre sombre ; les autres en
+  taupe, coins de 11 px.
+- **Fenêtres** (jeu, photo, admin) : comme un profil Discord, une bannière (orange, ou la jaquette
+  floutée) puis le corps ; le bouquet de la bannière se déplie à l'ouverture.
+- **Intitulés de section** : une petite feuille devant.
 
 ## Typographie
 
@@ -78,18 +103,25 @@ Leafy Life `#8fd45f`, Bobs `#ac8ff0` (variantes plus foncées en mode clair).
 
 ## Mouvement
 
-- Changement d'onglet : la vue sort et entre en glissant dans le sens des onglets ; le trait
-  sous l'onglet actif se déplace.
-- Ouverture d'un projet : son aperçu grandit jusqu'à devenir l'en-tête de la page, le titre suit.
+Le mouvement vient du vent. Au repos, il est lent : les feuilles des bouquets ondulent chacune
+autour de sa base, la lumière glisse sur la bannière. **Le vent ne souffle que quand quelque chose
+bouge** :
+
+- Changement d'onglet : une rafale traverse la bannière dans le sens de la navigation (quelques
+  feuilles, certaines floues au premier plan), les bouquets plient, l'ancienne page s'envole
+  (glissement, légère rotation, flou) et la nouvelle se pose.
+- Ouverture d'un projet : son aperçu grandit jusqu'à devenir l'en-tête de la page, le titre
+  rejoint la bannière, qui prend la couleur du projet.
+- Entrée des sections : portées par la brise (léger décalage, rotation, flou qui se dissipe).
+- Fenêtre d'un jeu : elle s'ouvre depuis la jaquette et s'y referme ; son bouquet se déplie.
 - Filtres : les projets restants se replacent, les autres s'effacent.
-- Changement d'ambiance ou de mode : fondu de toute la page.
-- API View Transitions (celle qu'utilise Astro) ; tout est coupé si le système demande moins
-  d'animations.
+- Changement de thème : fondu de toute la page.
 - **Règle générale : aucun changement brusque.** Tout ce qui déplace la vue ou change ce qui est
   affiché s'anime : un lien vers un endroit de la même page fait glisser jusqu'à lui (jamais de
   saut), un élément qui apparaît ou disparaît entre en fondu ou en glissant, un réordonnancement
-  se replace en douceur. Vaut pour le site comme pour l'admin, et pour toute nouvelle
-  fonctionnalité. Seule exception : le système demande moins d'animations.
+  se replace en douceur, une fenêtre repart en douceur. Vaut pour le site comme pour l'admin, et
+  pour toute nouvelle fonctionnalité. Seule exception : le système demande moins d'animations
+  (tout s'arrête, y compris le vent).
 
 ## Texte
 

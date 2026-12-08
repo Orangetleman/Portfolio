@@ -9,8 +9,8 @@ const nes = (slug: string) => projets.filter((p) => p.relations?.some((r: any) =
 const blocs = (x: any) => (x.blocs ?? []).filter(blocUtile);
 ---
 <Base titre={t('Passions')} onglet="passions">
+  <h1 slot="tete">{t('Passions')}</h1>
   <div class="page">
-    <div class="vh"><h1>{t('Passions')}</h1></div>
     {passions.length > 1 && (
       <nav class="pas-nav st" aria-label={t('Passions')}>
         {passions.map((x) => <a href={`#${x.slug}`} data-cible={x.slug}>{x.titre}</a>)}

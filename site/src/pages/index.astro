@@ -2,6 +2,7 @@
 import { t } from '../lib/i18n';
 import Base from '../layouts/Base.astro';
 import Projet from '../components/Projet.astro';
+import Couronne from '../components/Couronne.astro';
 import { moi, projets, enCours, rempli, date, lien, u } from '../lib/contenu';
 
 const actuels = projets.filter(enCours);
@@ -29,30 +30,20 @@ const jour = (iso: string) => {
 };
 const initiales = `${moi.prenom[0]}${moi.nom.split(' ').map((s: string) => s[0]).join('')}`.slice(0, 2);
 const github = lien(moi, 'github');
-// couronne : feuilles le long du bord gauche et du bas de la photo, comme une décoration d'avatar
-const TEINTES = ['--f-orange', '--f-corail', '--f-or', '--f-bleu', '--f-orange', '--f-violet', '--f-corail', '--f-orange', '--f-bleu', '--f-or', '--f-violet', '--f-orange', '--f-corail'];
-const couronne = TEINTES.map((c, i) => {
-  const deg = 88 + i * 13.5; // de 88° (bas) à 250° (haut gauche), sens horaire depuis la droite
-  const a = (deg * Math.PI) / 180, r = 60 + (i % 2) * 3;
-  return { c, x: 66 + r * Math.cos(a), y: 66 + r * Math.sin(a), rot: deg + (i % 2 ? 28 : -10), s: 0.3 + (i % 3) * 0.06, forme: i % 2 };
-});
 ---
-<Base onglet="accueil">
+<Base onglet="accueil" banniere="haute">
   <div class="page">
     <section class="idn st">
       <div class="av-cadre">
         <div class="av">{rempli(moi.photo) ? <img src={moi.photo} alt="" /> : initiales}</div>
-        <svg class="couronne" viewBox="0 0 132 132" aria-hidden="true">
-          {couronne.map((f) => (
-            <g transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${f.rot}) scale(${f.s})`} style={`color:var(${f.c})`}>
-              <use href={`#feuille-${f.forme}`} x="-12" y="-24" width="24" height="48" fill="currentColor" />
-            </g>
-          ))}
-        </svg>
+        <Couronne taille={156} />
+        {rempli(moi.disponibilite) && <a class="av-statut" href={u('/contact')} title={moi.disponibilite}></a>}
       </div>
-      <div>
+      <div class="idn-nom">
         <h1>{moi.prenom} {moi.nom}</h1>
         <p class="r">{moi.titre}</p>
+      </div>
+      <div class="idn-plus">
         {rempli(moi.bio) && <p class="r">{moi.bio}</p>}
         <div class="pils">
           <a class="pil dispo" href={u('/contact')}>{moi.disponibilite}</a>

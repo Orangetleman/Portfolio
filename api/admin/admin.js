@@ -436,7 +436,7 @@ function nouvelleFiche(type = filtreType) {
   const org = h('select', {}, etat.refs.organisations.map((o) => h('option', { value: o.id }, o.nom)));
   const champOrg = h('label', { class: 'champ', hidden: type !== 'experience' }, h('span', {}, 'Organisation'), org);
   choix.onchange = () => (champOrg.hidden = choix.value !== 'experience');
-  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && voile.remove() },
+  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && partir(voile) },
     h('form', { class: 'dialogue', onsubmit: essayer(async (e) => {
       e.preventDefault();
       const t = choix.value, slug = slugifier(titre.value);
@@ -445,13 +445,13 @@ function nouvelleFiche(type = filtreType) {
       if (t === 'experience') Object.assign(d, { intitule: titre.value, type: 'formation', organisation: org.value });
       if (t === 'groupe') d.type = 'collection';
       await api('POST', '/api/fiches', { type: t, donnees: d });
-      voile.remove();
+      partir(voile);
       etat.refs = await api('GET', '/api/referentiels');
       rafraichir();
       aller(`/contenu/${slug}`);
     }) }, h('h2', {}, 'Nouvelle fiche'), h('label', { class: 'champ' }, h('span', {}, 'Type'), choix), h('label', { class: 'champ' }, h('span', {}, 'Titre'), titre), champOrg,
     h('p', { class: 'pale' }, 'Elle commence en brouillon : invisible sur le site tant que tu ne la rends pas publique.'),
-    h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'btn', type: 'button', onclick: () => voile.remove() }, 'Annuler'), h('button', { class: 'btn plein' }, 'Créer'))));
+    h('div', { style: 'display:flex;gap:8px;justify-content:flex-end' }, h('button', { class: 'btn', type: 'button', onclick: () => partir(voile) }, 'Annuler'), h('button', { class: 'btn plein' }, 'Créer'))));
   document.body.append(voile);
   titre.focus();
 }
@@ -637,7 +637,7 @@ function gestionMedias({ choisir = null, types = null } = {}) {
     let m = structuredClone(m0);
     const remplacant = h('input', { type: 'file', accept: ACCEPTE, hidden: true });
     const voile = h('div', { class: 'voile', style: 'padding:0', onclick: (e) => e.target === voile && fermer() });
-    const fermer = () => { voile.remove(); removeEventListener('keydown', echap); };
+    const fermer = () => { partir(voile); removeEventListener('keydown', echap); };
     const echap = (e) => e.key === 'Escape' && fermer();
     addEventListener('keydown', echap);
     const sauver = essayer(async () => {
@@ -745,7 +745,7 @@ function mediatheque({ choisir = false, types = ['image'] } = {}) {
   if (!choisir) { aller('/medias'); return Promise.resolve(null); }
   return new Promise((fin) => {
     const voile = h('div', { class: 'voile', style: 'padding-top:4vh', onclick: (e) => e.target === voile && fermer(null) });
-    const fermer = (m) => { voile.remove(); removeEventListener('keydown', echap); fin(m); };
+    const fermer = (m) => { partir(voile); removeEventListener('keydown', echap); fin(m); };
     const echap = (e) => e.key === 'Escape' && !document.querySelector('.tiroir') && fermer(null);
     addEventListener('keydown', echap);
     voile.append(h('div', { class: 'dialogue large' },
@@ -881,9 +881,23 @@ function grandir(el) {
 }
 
 /** Fenêtre générique : un titre, un contenu, des boutons. Renvoie la fonction qui la ferme. */
+/** Retire un voile (fenêtre, palette, tiroir) après son animation de sortie. */
+function partir(voile) {
+  if (voile.classList.contains('part')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return voile.remove();
+  voile.classList.add('part');
+  setTimeout(() => voile.remove(), 230);
+}
+
 function dialogue(titre, contenu, actions = [], { quandFerme } = {}) {
   const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && fermer() });
-  const fermer = () => { voile.remove(); removeEventListener('keydown', echap); quandFerme?.(); };
+  // la fenêtre repart en douceur (voir docs/direction-artistique.md) : on attend la fin de l'animation pour la retirer
+  const fermer = () => {
+    if (voile.classList.contains('part')) return;
+    removeEventListener('keydown', echap);
+    quandFerme?.();
+    partir(voile);
+  };
   const echap = (e) => e.key === 'Escape' && fermer();
   addEventListener('keydown', echap);
   voile.append(h('div', { class: 'dialogue' }, titre ? h('h2', {}, titre) : null, contenu,
@@ -1031,9 +1045,9 @@ function corpsBloc(b) {
 }
 
 function menuBlocs(ajouter) {
-  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && voile.remove() },
+  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && partir(voile) },
     h('div', { class: 'palette' }, h('ul', { class: 'types-bloc' }, Object.entries(TYPES_BLOC).map(([t, x]) =>
-      h('li', { tabindex: 0, onclick: () => { voile.remove(); ajouter(t); }, onkeydown: (e) => e.key === 'Enter' && e.currentTarget.click() },
+      h('li', { tabindex: 0, onclick: () => { partir(voile); ajouter(t); }, onkeydown: (e) => e.key === 'Enter' && e.currentTarget.click() },
         h('b', {}, x.nom), h('span', {}, x.aide))))));
   document.body.append(voile);
   voile.querySelector('li')?.focus();
@@ -1194,7 +1208,7 @@ async function vueFiche(slug) {
 
   const historique = essayer(async () => {
     const revs = await api('GET', `/api/fiches/${encodeURIComponent(slug)}/revisions`);
-    const voile = h('div', { class: 'voile', style: 'padding:0', onclick: (e) => e.target === voile && voile.remove() },
+    const voile = h('div', { class: 'voile', style: 'padding:0', onclick: (e) => e.target === voile && partir(voile) },
       h('div', { class: 'tiroir' }, h('h2', { style: 'margin-bottom:12px' }, 'Historique'),
         h('ul', { class: 'liste' }, revs.length ? revs.map((rv, i) => h('li', {},
           h('div', { style: 'flex:1' }, h('b', {}, quand(rv.horodatage)), i === 0 ? h('div', { class: 'pale' }, 'version actuelle') : null),
@@ -1202,7 +1216,7 @@ async function vueFiche(slug) {
             d = structuredClone(rv.donnees);
             construire();
             marquer();
-            voile.remove();
+            partir(voile);
             toast('Version chargée : enregistre pour la garder');
           } }, 'Revenir à celle-ci'))) : h('li', { class: 'vide' }, 'Pas encore d\'historique.'))));
     document.body.append(voile);
@@ -1726,12 +1740,12 @@ async function vuePartage() {
       h('div', { style: 'display:flex;gap:8px' },
         h('button', { class: 'btn plein', onclick: essayer(async () => {
           const { code } = await api('POST', '/api/auth/code');
-          const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && voile.remove() }, h('div', { class: 'dialogue' },
+          const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && partir(voile) }, h('div', { class: 'dialogue' },
             h('h2', {}, 'Ajouter un appareil'),
             h('p', { class: 'doux' }, 'Sur le téléphone, ouvre admin.myprisme.fr, touche « Nouvel appareil ? Utiliser un code », puis saisis :'),
             h('p', { class: 'code-appareil mono' }, code),
             h('p', { class: 'pale' }, 'Valable 15 minutes, une seule fois.'),
-            h('button', { class: 'btn', style: 'justify-self:end', onclick: () => { voile.remove(); transition(rendre); } }, 'Fermer')));
+            h('button', { class: 'btn', style: 'justify-self:end', onclick: () => { partir(voile); transition(rendre); } }, 'Fermer')));
           document.body.append(voile);
         }) }, 'Ajouter un appareil (téléphone…)'),
         h('button', { class: 'btn', onclick: essayer(async () => { await inscrirePasskey(''); toast('Passkey ajoutée'); transition(rendre); }) }, 'Autre passkey sur cet appareil'),
@@ -1764,15 +1778,15 @@ function palette() {
     choix = Math.min(choix, Math.max(0, trouves.length - 1));
     ul.replaceChildren(...trouves.map((a, i) => h('li', { role: 'option', 'aria-selected': String(i === choix), onclick: () => lancer(a) }, a.titre, h('span', {}, a.type))));
   };
-  const lancer = (a) => { voile.remove(); a?.faire(); };
+  const lancer = (a) => { partir(voile); a?.faire(); };
   champ.addEventListener('input', () => { choix = 0; montrer(); });
   champ.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { choix = Math.min(choix + 1, trouves.length - 1); montrer(); e.preventDefault(); }
     if (e.key === 'ArrowUp') { choix = Math.max(choix - 1, 0); montrer(); e.preventDefault(); }
     if (e.key === 'Enter') lancer(trouves[choix]);
-    if (e.key === 'Escape') voile.remove();
+    if (e.key === 'Escape') partir(voile);
   });
-  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && voile.remove() }, h('div', { class: 'palette' }, champ, ul));
+  const voile = h('div', { class: 'voile', onclick: (e) => e.target === voile && partir(voile) }, h('div', { class: 'palette' }, champ, ul));
   document.body.append(voile);
   montrer();
   champ.focus();

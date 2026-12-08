@@ -9,8 +9,8 @@ const github = lien(moi, 'github');
 const linkedin = lien(moi, 'linkedin');
 ---
 <Base titre={t('Contact')} onglet="contact">
+  <div class="vh" slot="tete"><h1>{t('Contact')}</h1><span class="mono">{moi.disponibilite}</span></div>
   <div class="page">
-    <div class="vh"><h1>{t('Contact')}</h1><span class="mono">{moi.disponibilite}</span></div>
     <ul class="ct">
       <li class="st" style="--i:1"><a class="courriel" href={u('/contact')} data-u={utilisateur.split('').reverse().join('')} data-d={domaine.split('').reverse().join('')}>{t('E-mail')}<span>…</span></a></li>
       {github && <li class="st" style="--i:2"><a href={github} rel="me">GitHub<span>{github.replace('https://', '')}</span></a></li>}

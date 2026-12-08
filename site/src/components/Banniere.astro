@@ -1,0 +1,20 @@
+---
+// La bannière : un champ de couleur traversé par la brise, avec deux bouquets qui entrent par les bords.
+// Elle reste en place d'une page à l'autre (transition:persist) : seules sa couleur et sa hauteur changent,
+// en douceur, d'après <html data-ban> et --ban (voir Base.astro et global.css).
+import Bouquet from './Bouquet.astro';
+---
+<div class="banniere" aria-hidden="true" transition:persist="banniere">
+  <div class="ban-fond"></div>
+  <div class="ban-brise"></div>
+  <Bouquet class="ban-droite" l={860} h={320} px={1} py={0} branches={[
+    { graine: 3, n: 7, de: -150, a: -95, taille: 230, ox: 1.03, oy: 0.08 },
+    { graine: 11, n: 6, de: -170, a: -120, taille: 190, ox: 0.86, oy: -0.1 },
+    { graine: 17, n: 4, de: -165, a: -125, taille: 150, ox: 0.66, oy: -0.12 },
+    { graine: 23, n: 4, de: -125, a: -65, taille: 160, ox: 1.04, oy: 0.72 },
+  ]} />
+  <Bouquet class="ban-gauche" l={380} h={220} px={0} py={0} branches={[
+    { graine: 5, n: 5, de: 95, a: 160, taille: 150, ox: -0.04, oy: -0.08 },
+    { graine: 9, n: 3, de: 120, a: 170, taille: 110, ox: 0.25, oy: -0.15 },
+  ]} />
+</div>

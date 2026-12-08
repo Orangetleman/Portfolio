@@ -22,10 +22,12 @@ const liens = (p.liens ?? []).map((l: any) => ({ ...l, texte: l.libelle ?? LIBEL
 const c = `--c:light-dark(color-mix(in srgb,${p.couleur} 62%,#000),${p.couleur})`;
 let i = 0;
 ---
-<Base titre={p.titre} description={p.accroche} onglet="projets">
-  <article class="page pj" style={c}>
+<Base titre={p.titre} description={p.accroche} onglet="projets" couleur={p.couleur}>
+  <div class="pj-tete" slot="tete">
     <a class="retour" href={u('/projets')}>{t('← Projets')}</a>
     <h1 transition:name={`titre-${p.slug}`}>{p.titre}{rempli(p.sous_titre) && <small>{p.sous_titre}</small>}</h1>
+  </div>
+  <article class="page pj" style={c}>
     <p class="acc st" style="--i:1">{p.accroche}</p>
 
     <div class="vivant" data-site={url && p.integrable ? url : undefined}>
@@ -98,7 +100,7 @@ let i = 0;
     const ouvrir = (anim = true) => animer(() => {
       const f = document.createElement('iframe');
       f.src = site;
-      f.title = document.querySelector('.pj>h1')?.textContent ?? '';
+      f.title = document.querySelector('.pj-tete h1')?.textContent ?? '';
       f.setAttribute('allow', 'clipboard-write; fullscreen');
       f.style.viewTransitionName = ap.style.viewTransitionName || getComputedStyle(ap).viewTransitionName;
       const outils = document.createElement('div');

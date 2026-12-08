@@ -3,9 +3,10 @@
 @font-face{font-family:"PF Texte";font-weight:600;font-display:swap;src:url(/static/polices/inter-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"PF Mono";font-weight:400 600;font-display:swap;src:url(/static/polices/jetbrains-mono-500.woff2) format("woff2")}
 
-/* même ambiance Nuit que le site */
-:root{color-scheme:dark;--fond:#0d0a16;--surface:#141020;--surface2:#1c1729;--ligne:#272035;--ligne2:#3a3150;
---texte:#f0ecfa;--doux:#aaa0c4;--pale:#756b90;--accent:#ff7a2e;--sur-accent:#1a0b02;--ok:#3fc79a;--alerte:#ff6b6b;
+/* même ambiance Automne que le site (docs/direction-artistique.md) */
+:root{color-scheme:dark;--fond:#0b060d;--surface:#1d121f;--surface2:#29192c;--ligne:#342237;--ligne2:#4c3350;
+--texte:#f8eef2;--doux:#c9b2c1;--pale:#977f95;--accent:#ff6a1a;--sur-accent:#1d0c12;--ok:#3fc79a;--alerte:#ff6b6b;
+--feuille:#140c16;--encre:#1d0c12;--taupe:#3e2c42;
 --titre:"PF Titre",system-ui,sans-serif;--mono:"PF Mono",ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 "PF Texte",system-ui,sans-serif}
@@ -121,7 +122,7 @@ pre.journal{max-height:300px;overflow:auto;background:var(--surface2);border-rad
 .porte input{text-align:center;font-family:var(--mono);font-size:18px;letter-spacing:.1em}
 
 @keyframes fondu{from{opacity:0}}
-@keyframes monte{from{opacity:0;transform:translateY(10px)}}
+@keyframes monte{from{opacity:0;transform:translate(18px,8px) rotate(.6deg);filter:blur(3px)}}
 @keyframes glisse{from{transform:translateX(30px);opacity:0}}
 .st{animation:monte .4s var(--ease) both;animation-delay:calc(var(--i,0)*40ms)}
 ::view-transition-old(vue){animation:.18s var(--ease) both vt-sort}
@@ -419,3 +420,41 @@ body.avec-apercu .reglages{position:static}
 body.range-groupe .arbre summary{transition:background .15s,outline-color .15s;outline:1px dashed transparent;border-radius:8px}
 body.range-groupe .arbre summary:not(:has(.puce[title])){outline-color:var(--ligne2)}
 .arbre summary.survol{background:color-mix(in srgb,var(--accent) 14%,transparent);outline:1px solid var(--accent)!important}
+
+/* ==========================================================================
+   Automne : en-tête-bannière, fenêtres à bannière, boutons
+   ========================================================================== */
+.top{background:radial-gradient(60% 160% at 22% -30%,#ffa24a,transparent 60%),linear-gradient(100deg,#ff7a1f,#ff6a1a 55%,#ec4f16);color:var(--encre);border-bottom:0;overflow:hidden}
+.top::after{content:"";position:absolute;right:-8px;top:-18px;width:92px;height:92px;background:url(/static/brin.svg) no-repeat center/contain;transform:rotate(-24deg);pointer-events:none}
+.top>*{position:relative;z-index:1}
+.marque i{width:10px;height:15px;border-radius:0 100% 0 100%;rotate:35deg;background:linear-gradient(135deg,#d9edff,#4d8dff 55%,#3f238f)}
+.espaces a{color:color-mix(in srgb,var(--encre) 70%,transparent);font-weight:500}
+.espaces a:hover,.espaces a[aria-current]{color:var(--encre)}
+.espaces a[aria-current]::after{background:var(--encre);height:3px;bottom:10px;border-radius:3px}
+.top .btn{background:#ffffff38;border-color:#1d0c1226;color:var(--encre);font-weight:600}
+.top .btn:hover{border-color:var(--encre);background:#ffffff55}
+.top .btn.plein{background:var(--encre);border-color:var(--encre);color:#ffb52e}
+.top .btn .n{background:#ffb52e;color:var(--encre)}
+.top .cherche{color:var(--encre)}
+.top .droite{margin-right:56px}
+.btn{border-radius:11px}
+.btn.plein{background:linear-gradient(135deg,#ffb52e,#ff6a1a 58%,#ff5a6e);border-color:transparent}
+
+/* fenêtres : bannière orange avec un brin de feuilles, corps couleur de page ; elles arrivent et repartent en douceur */
+.voile{background:#07030acc;backdrop-filter:blur(8px) saturate(1.2)}
+.voile.part{animation:fondu-sort .22s ease-in both}
+.voile.part>*{animation:sort .22s ease-in both}
+@keyframes fondu-sort{to{opacity:0}}
+@keyframes sort{to{opacity:0;transform:translate(-12px,6px) rotate(-.6deg) scale(.98)}}
+.dialogue,.palette{background:linear-gradient(180deg,#1b111d,var(--feuille));border:0;border-radius:20px;box-shadow:0 0 0 1px var(--ligne),0 50px 90px -40px #000;
+  animation:deplie .45s cubic-bezier(.2,1.1,.4,1) both}
+@keyframes deplie{from{opacity:0;transform:translateY(16px) scale(.96) rotate(-.6deg);filter:blur(4px)}}
+.dialogue{padding:0 20px 20px;overflow:hidden}
+.dialogue::before{content:"";display:block;height:58px;margin:0 -20px 2px;background:url(/static/brin.svg) no-repeat right -6px top -14px/86px,
+  radial-gradient(60% 180% at 20% -40%,#ffa24a,transparent 60%),linear-gradient(100deg,#ff7a1f,#ff6a1a 55%,#ec4f16)}
+.dialogue h2{margin-top:-2px}
+.dialogue.large{overflow:auto}
+.tiroir{background:linear-gradient(180deg,#1b111d,var(--feuille));border-left:1px solid var(--ligne)}
+#toast{background:linear-gradient(135deg,#ffb52e,#ff6a1a 60%,#ff5a6e);color:var(--encre);border-radius:12px;box-shadow:0 18px 40px -18px #000}
+#toast button{color:var(--encre);text-decoration:underline}
+@media(prefers-reduced-motion:reduce){.dialogue,.palette,.voile.part,.voile.part>*{animation:none}}

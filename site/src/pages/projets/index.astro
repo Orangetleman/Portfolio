@@ -10,11 +10,11 @@ const archives = projets.filter((p) => p.mise_en_avant === 'archive');
 const n = (k: number) => pluriel(k, 'projet');
 ---
 <Base titre={t('Projets')} onglet="projets">
+  <div class="vh" slot="tete">
+    <h1>{t('Projets')}</h1>
+    <span class="mono" id="compte">{n(projets.length)}</span>
+  </div>
   <div class="page">
-    <div class="vh">
-      <h1>{t('Projets')}</h1>
-      <span class="mono" id="compte">{n(projets.length)}</span>
-    </div>
     <div class="filt" role="group" aria-label={t('Filtrer')}>
       {FILTRES.map(([id, libelle]) => <button type="button" data-filtre={id} aria-pressed={id === 'tout' ? 'true' : 'false'}>{libelle}</button>)}
     </div>

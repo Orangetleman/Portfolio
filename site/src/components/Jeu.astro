@@ -2,6 +2,7 @@
 // Un élément de collection (jeu, livre…) : sa jaquette ouvre une fenêtre avec le détail et son lien.
 import { t } from '../lib/i18n';
 import { rempli } from '../lib/contenu';
+import Bouquet from './Bouquet.astro';
 interface Props { e: any; titreVisible?: boolean }
 const { e, titreVisible = true } = Astro.props;
 const image = rempli(e.image) ? e.image : null;
@@ -15,6 +16,13 @@ const lien = url ? (steam ? t('Voir sur Steam ↗') : `${new URL(url).host.repla
   {titreVisible && rempli(e.texte) && <span class="bulle">{e.texte}</span>}
 </button>
 <dialog class="jeu" aria-label={e.titre}>
+  <div class="jeu-ban">
+    {image && <img src={image} alt="" loading="lazy" />}
+    <Bouquet l={260} h={150} px={1} py={0} branches={[
+      { graine: 31, n: 6, de: -178, a: -108, taille: 160, ox: 1.02, oy: -0.04 },
+      { graine: 37, n: 4, de: -170, a: -125, taille: 120, ox: 0.72, oy: -0.1 },
+    ]} />
+  </div>
   <div class="jeu-jaq">{image ? <img src={image} alt="" /> : <span>{e.titre[0]}</span>}</div>
   <div class="jeu-corps">
     <h3>{e.titre}</h3>

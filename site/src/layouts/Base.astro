@@ -4,10 +4,17 @@ import '../styles/global.css';
 import { cssApercus } from '../lib/apercus';
 import { B, moi, ORDRE_ONGLETS, u } from '../lib/contenu';
 import { EN_ANGLAIS, LANGUE, t } from '../lib/i18n';
-import Feuilles from '../components/Feuilles.astro';
+import Banniere from '../components/Banniere.astro';
+import Rafale from '../components/Rafale.astro';
 
-interface Props { titre?: string; description?: string; onglet?: string; prive?: boolean }
-const { titre, description = moi.titre, onglet, prive = false } = Astro.props;
+interface Props {
+  titre?: string; description?: string; onglet?: string; prive?: boolean;
+  /** hauteur de la bannière : haute à l'accueil, basse ailleurs */
+  banniere?: 'haute' | 'basse';
+  /** couleur de la bannière (celle du projet sur sa page), sinon l'orange */
+  couleur?: string;
+}
+const { titre, description = moi.titre, onglet, prive = false, banniere = 'basse', couleur } = Astro.props;
 const nom = `${moi.prenom} ${moi.nom}`;
 const titrePage = titre ? `${titre} · ${nom}` : nom;
 
@@ -21,15 +28,15 @@ const autreLangue = B === '' || B === '/en' ? (EN_ANGLAIS ? versFr : versEn) : n
 const onglets = ORDRE_ONGLETS.map((id) => ({ id, href: u(id === 'accueil' ? '/' : `/${id}`), libelle: LIBELLES[id] ?? id }));
 
 // Glissement latéral entre onglets, sens donné par leur ordre (voir le script plus bas).
-const sortie = { duration: '.26s', easing: 'cubic-bezier(.4,0,1,1)', fillMode: 'both' };
-const entree = { duration: '.42s', delay: '.05s', easing: 'cubic-bezier(.2,.7,.2,1)', fillMode: 'both' };
+const sortie = { duration: '.32s', easing: 'cubic-bezier(.5,0,.9,.6)', fillMode: 'both' };
+const entree = { duration: '.62s', delay: '.1s', easing: 'cubic-bezier(.16,.84,.3,1)', fillMode: 'both' };
 const glisse = {
   forwards: { old: { name: 'vt-sort-g', ...sortie }, new: { name: 'vt-entre-d', ...entree } },
   backwards: { old: { name: 'vt-sort-d', ...sortie }, new: { name: 'vt-entre-g', ...entree } },
 };
 ---
 <!doctype html>
-<html lang={LANGUE}>
+<html lang={LANGUE} data-ban={banniere} style={couleur ? `--ban:${couleur}` : undefined}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -55,7 +62,8 @@ const glisse = {
   <ClientRouter />
 </head>
 <body>
-  <Feuilles />
+  <Banniere />
+  <Rafale />
   <header class="top" transition:name="entete" transition:animate="none">
     <a class="marque" href={u('/')}><i></i>{nom}</a>
     <nav class="onglets" aria-label={t('Sections')}>
@@ -75,6 +83,7 @@ const glisse = {
   </header>
 
   <main id="contenu" transition:name="contenu" transition:animate={glisse}>
+    <div class="tete"><slot name="tete" /></div>
     <slot />
   </main>
 
@@ -100,6 +109,14 @@ const glisse = {
     document.addEventListener('astro:before-preparation', (e: any) => {
       const a = rang(e.from), b = rang(e.to);
       e.direction = a >= 0 && b >= 0 && a !== b ? (b > a ? 'forward' : 'back') : 'fondu';
+    });
+
+    // <html> garde ses attributs d'une page à l'autre : on reprend ceux de la nouvelle (bannière, couleur)
+    document.addEventListener('astro:before-swap', (e: any) => {
+      const n = e.newDocument.documentElement, h = document.documentElement;
+      h.dataset.ban = n.dataset.ban;
+      if (n.style.getPropertyValue('--ban')) h.style.setProperty('--ban', n.style.getPropertyValue('--ban'));
+      else h.style.removeProperty('--ban');
     });
 
     const appliquerTheme = () => {

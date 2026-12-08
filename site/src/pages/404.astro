@@ -4,8 +4,8 @@ import { u } from '../lib/contenu';
 import Base from '../layouts/Base.astro';
 ---
 <Base titre={t('Page introuvable')}>
+  <h1 slot="tete">{t('Page introuvable')}</h1>
   <div class="page">
-    <div class="vh"><h1>{t('Page introuvable')}</h1></div>
     <p><a href={u('/')}>{t('Accueil')}</a> · <a href={u('/projets')}>{t('Projets')}</a></p>
   </div>
 </Base>

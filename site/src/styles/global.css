@@ -4,19 +4,27 @@
 @font-face{font-family:"PF Texte";font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"PF Texte";font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
 
-/* Ambiance Automne (docs/direction-artistique.md) : base prune, orange vif, feuilles orange, corail, bleu et violet */
+/* Ambiance Automne (docs/direction-artistique.md) : une bannière orange traversée de feuilles,
+   et la page posée dessus comme une feuille de papier prune (sombre) ou mauve pâle (clair). */
+@property --ban{syntax:"<color>";inherits:true;initial-value:#ff6a1a}
+@property --encre{syntax:"<color>";inherits:true;initial-value:#1d0c12}
+@property --pilule{syntax:"<color>";inherits:true;initial-value:#ffffff52}
 :root{color-scheme:light dark;
---fond:light-dark(#efe7ea,#100a12);--surface:light-dark(#faf5f7,#190f1a);--surface2:light-dark(#e4d8dd,#221624);
---ligne:light-dark(#d9cad1,#30202f);--ligne2:light-dark(#c1abb6,#47304a);
---texte:light-dark(#1e1220,#f7edf1);--doux:light-dark(#57414f,#c8b1c0);--pale:light-dark(#7a6372,#957c92);
---accent:light-dark(#c2410c,#ff6a1a);
+--fond:light-dark(#dccbd2,#0b060d);--feuille:light-dark(#f2e9ed,#140c16);
+--surface:light-dark(#fcf8fa,#1d121f);--surface2:light-dark(#e8dbe1,#29192c);
+--ligne:light-dark(#ddcdd5,#342237);--ligne2:light-dark(#c5aebb,#4c3350);
+--texte:light-dark(#1e1220,#f8eef2);--doux:light-dark(#584250,#c9b2c1);--pale:light-dark(#7b6473,#977f95);
+--accent:light-dark(#c2410c,#ff6a1a);--sur-accent:#1d0c12;--taupe:light-dark(#5a4a52,#3e2c42);
+--ban:#ff6a1a;--encre-ban:#1d0c12;
 --f-orange:light-dark(#e8590c,#ff7a1f);--f-corail:light-dark(#d6364f,#ff5a6e);--f-bleu:light-dark(#2f6fe4,#4d8dff);
 --f-violet:light-dark(#6a45c9,#9370f0);--f-or:light-dark(#d98a00,#ffb52e);
+--ombre:0 26px 50px -30px light-dark(#6b2a40aa,#000e);
+--h-top:64px;--hb:250px;
 --titre:"PF Titre",system-ui,sans-serif;--texte-f:"PF Texte",system-ui,sans-serif;--mono:"PF Mono",ui-monospace,monospace;
 --ease:cubic-bezier(.2,.7,.2,1);--pad:clamp(16px,4vw,48px)}
 *{box-sizing:border-box;min-width:0}
 html{scrollbar-gutter:stable}
-body{margin:0;background:radial-gradient(900px 340px at 78% -140px,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%) no-repeat,var(--fond);color:var(--texte);font:16px/1.6 var(--texte-f);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+body{margin:0;position:relative;background:var(--fond);color:var(--texte);font:16px/1.6 var(--texte-f);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
 a{color:inherit}
 h1,h2,h3{font-family:var(--titre);font-weight:650;letter-spacing:-.02em;margin:0;text-wrap:balance}
 p{margin:0}
@@ -25,21 +33,31 @@ img{max-width:100%;display:block}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .mono{font-family:var(--mono);font-size:13px;letter-spacing:-.01em}
 .lbl{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--pale);margin:0 0 14px}
-.page{width:100%;max-width:1180px;margin:0 auto;padding:clamp(28px,4vw,52px) var(--pad) 72px;flex:1}
+.page{position:relative;width:100%;max-width:1240px;margin:0 auto;padding:clamp(28px,4vw,48px) var(--pad) 72px;flex:1;
+ border-radius:28px 28px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--feuille),#fff 5%),var(--feuille) 380px);
+ box-shadow:inset 0 1px 0 light-dark(#fff,#ffffff12),0 -20px 50px -34px #0009}
 .vh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:22px}
 .vh h1{font-size:clamp(32px,4.4vw,48px)}
 .vh .mono{color:var(--pale)}
 
 /* en-tête */
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--pad);
- border-bottom:1px solid var(--ligne);background:color-mix(in srgb,var(--fond) 88%,transparent);backdrop-filter:blur(12px)}
+.top{position:sticky;top:0;z-index:5;height:var(--h-top);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--pad);
+ color:var(--encre);border-bottom:1px solid transparent;--encre:var(--encre-ban)}
+/* posé sur la bannière en haut de page, l'en-tête prend une encre sombre ; en défilant il devient une vitre de la couleur de la page */
+@supports (animation-timeline:scroll()){
+ .top{animation:vitre linear both}
+ /* à part : le minificateur fusionnerait la timeline dans le raccourci, que Chrome refuse */
+ header.top{animation-timeline:scroll(root);animation-range:40px 190px}
+ @keyframes vitre{to{background:color-mix(in srgb,var(--feuille) 84%,transparent);border-bottom-color:var(--ligne);backdrop-filter:blur(14px) saturate(1.3);--encre:var(--texte);--pilule:color-mix(in srgb,var(--texte) 7%,transparent)}}
+}
+@supports not (animation-timeline:scroll()){.top{background:var(--ban)}}
 .marque{padding:16px 0;font-family:var(--titre);font-weight:650;font-size:18px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
-.marque i{display:inline-block;width:9px;height:13px;border-radius:0 100% 0 100%;rotate:35deg;background:linear-gradient(135deg,var(--f-or),var(--accent) 55%,var(--f-corail));margin-right:10px;vertical-align:1px;transition:transform .5s var(--ease)}
+.marque i{display:inline-block;width:10px;height:15px;border-radius:0 100% 0 100%;rotate:35deg;background:linear-gradient(135deg,#d9edff,#4d8dff 55%,#3f238f);margin-right:10px;vertical-align:1px;transition:transform .5s var(--ease)}
 .marque:hover i{transform:rotate(45deg)}
 .onglets{display:flex;gap:2px}
-.onglet{position:relative;padding:20px 12px;font-size:15px;color:var(--doux);text-decoration:none;transition:color .2s}
-.onglet:hover,.onglet[aria-current]{color:var(--texte)}
-.ind{position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent)}
+.onglet{position:relative;padding:20px 12px;font-size:15px;font-weight:500;color:color-mix(in srgb,var(--encre) 72%,transparent);text-decoration:none;transition:color .2s}
+.onglet:hover,.onglet[aria-current]{color:var(--encre)}
+.ind{position:absolute;left:12px;right:12px;bottom:12px;height:3px;border-radius:3px;background:var(--encre)}
 .bas{display:none}
 
 /* aperçus */
@@ -201,17 +219,17 @@ a.pil:hover{border-color:var(--texte)}
 .pied a{text-underline-offset:3px}
 
 /* mouvement */
-@keyframes vt-sort-g{to{opacity:0;transform:translateX(-28px)}}
-@keyframes vt-entre-d{from{opacity:0;transform:translateX(28px)}}
-@keyframes vt-sort-d{to{opacity:0;transform:translateX(28px)}}
-@keyframes vt-entre-g{from{opacity:0;transform:translateX(-28px)}}
+@keyframes vt-sort-g{to{opacity:0;transform:translateX(-70px) rotate(-1deg);filter:blur(6px)}}
+@keyframes vt-entre-d{from{opacity:0;transform:translateX(90px) rotate(1.2deg);filter:blur(8px)}}
+@keyframes vt-sort-d{to{opacity:0;transform:translateX(70px) rotate(1deg);filter:blur(6px)}}
+@keyframes vt-entre-g{from{opacity:0;transform:translateX(-90px) rotate(-1.2deg);filter:blur(8px)}}
 @keyframes vt-fondu-out{to{opacity:0}}
-@keyframes vt-fondu-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes vt-fondu-in{from{opacity:0;transform:translateY(16px);filter:blur(5px)}}
 ::view-transition-group(*){animation-duration:.45s;animation-timing-function:var(--ease)}
 [data-astro-transition=fondu]::view-transition-old(contenu){animation:vt-fondu-out .2s var(--ease) both}
 [data-astro-transition=fondu]::view-transition-new(contenu){animation:vt-fondu-in .4s var(--ease) .08s both}
-@keyframes monte{from{opacity:0;transform:translateY(12px)}}
-.st{animation:monte .55s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms + 60ms)}
+@keyframes monte{from{opacity:0;transform:translate(calc(var(--sens,1) * 26px),8px) rotate(calc(var(--sens,1) * .7deg));filter:blur(4px)}}
+.st{animation:monte .7s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms + 80ms)}
 @media(prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
 
 @media(max-width:900px){.cartes{grid-template-columns:1fr 1fr}.cartes .carte:nth-child(3){display:none}.corps{grid-template-columns:1fr}.fiche{position:static}}
@@ -229,8 +247,8 @@ a.pil:hover{border-color:var(--texte)}
 /* thème choisi à la main (sinon celui du système) */
 :root[data-theme=clair]{color-scheme:light}
 :root[data-theme=sombre]{color-scheme:dark}
-.theme{flex:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--ligne2);border-radius:10px;background:none;color:var(--doux);cursor:pointer;transition:color .2s,border-color .2s,transform .4s var(--ease)}
-.theme:hover{color:var(--texte);border-color:var(--texte);transform:rotate(180deg)}
+.theme{flex:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid color-mix(in srgb,var(--encre) 30%,transparent);border-radius:10px;background:none;color:var(--encre);cursor:pointer;transition:color .2s,border-color .2s,transform .4s var(--ease)}
+.theme:hover{border-color:var(--encre);transform:rotate(180deg)}
 .top .onglets{margin-left:auto}
 .vt-plat *{view-transition-name:none!important}
 .vt-plat::view-transition-old(root),.vt-plat::view-transition-new(root){animation-duration:.35s}
@@ -353,24 +371,150 @@ dialog.jeu[open]::backdrop{opacity:1}
 .lien-s:hover{border-color:var(--accent);transform:translateY(-1px)}
 
 /* Bouton de langue (FR / EN) à côté du thème */
-.langue{flex:none;display:grid;place-items:center;height:36px;padding:0 10px;border:1px solid var(--ligne2);border-radius:10px;color:var(--doux);font:600 12px/1 var(--mono,ui-monospace),monospace;letter-spacing:.06em;text-decoration:none;transition:color .2s,border-color .2s}
-.langue:hover{color:var(--texte);border-color:var(--accent)}
+.langue{flex:none;display:grid;place-items:center;height:36px;padding:0 10px;border:1px solid color-mix(in srgb,var(--encre) 30%,transparent);border-radius:10px;color:var(--encre);font:600 12px/1 var(--mono,ui-monospace),monospace;letter-spacing:.06em;text-decoration:none;transition:color .2s,border-color .2s}
+.langue:hover{border-color:var(--encre)}
 .reglages-top{display:flex;gap:8px;align-items:center}
 
-/* feuilles qui traversent la page (composant Feuilles) */
-.feuilles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-main,.pied{position:relative;z-index:1}
-.feuilles i{position:absolute;top:-60px;left:var(--x);width:var(--t);opacity:.5;animation:tombe var(--d) linear var(--r) infinite}
-.feuilles svg{display:block;width:100%;fill:currentColor;animation:balance calc(var(--d)/4) ease-in-out var(--r) infinite alternate}
-@keyframes tombe{0%{transform:translate(0,0)}100%{transform:translate(var(--dx),calc(100vh + 120px))}}
-@keyframes balance{0%{transform:rotate(-35deg) translateX(-14px)}100%{transform:rotate(40deg) translateX(14px)}}
-@media (prefers-reduced-motion:reduce){.feuilles{display:none}}
+/* ==========================================================================
+   Automne : bannière, feuille, bouquets, rafales
+   ========================================================================== */
+html[data-ban=haute]{--hb:340px}
+.banniere{position:absolute;top:0;left:0;right:0;height:var(--hb);z-index:0;overflow:hidden;transition:height .8s var(--ease),--ban .9s var(--ease)}
+.ban-fond{position:absolute;inset:0;background:
+  radial-gradient(60% 130% at 26% -10%,color-mix(in oklab,var(--ban),#fff 34%),transparent 62%),
+  radial-gradient(55% 100% at 100% 110%,color-mix(in oklab,var(--ban),#6d0f2c 38%),transparent 72%),
+  var(--ban)}
+/* grain de papier peint */
+.ban-fond::after{content:"";position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* traînées de lumière que la brise déplace */
+.ban-brise{position:absolute;inset:-30% -20%;background:linear-gradient(104deg,transparent 28%,#ffffff30 38%,transparent 46%,transparent 60%,#ffffff22 67%,transparent 74%);filter:blur(10px);animation:brise 16s ease-in-out infinite alternate}
+@keyframes brise{from{transform:translateX(-10%)}to{transform:translateX(10%)}}
+.bouquet{position:absolute;pointer-events:none;overflow:visible;transform-origin:var(--px) var(--py);height:auto}
+.ban-droite{right:0;top:0;width:min(860px,68vw)}
+.ban-gauche{left:0;top:0;width:min(380px,30vw)}
+.plan-0{filter:blur(1.6px);opacity:.8}
+.plan-2{filter:drop-shadow(0 8px 10px #4a0b1a55)}
+.rafale .bouquet{animation:plie 1.4s var(--ease)}
+@keyframes plie{25%{transform:rotate(calc(var(--sens,1) * -6deg)) skewX(calc(var(--sens,1) * 4deg))}60%{transform:rotate(calc(var(--sens,1) * 2deg))}}
+.vol{position:fixed;inset:0;pointer-events:none;z-index:6}
+.volante{position:absolute;left:0;top:0;will-change:transform}
 
-/* couronne de feuilles autour de la photo (accueil) */
-.av-cadre{position:relative;flex:none}
-.couronne{position:absolute;inset:-18px;width:calc(100% + 36px);height:calc(100% + 36px);z-index:1;pointer-events:none;overflow:visible}
-.couronne use{transform-box:fill-box;transform-origin:50% 100%;animation:frisson 3.6s ease-in-out infinite alternate}
-.couronne use:nth-child(2n){animation-duration:4.4s;animation-delay:-1.2s}
-.couronne use:nth-child(3n){animation-duration:5.1s;animation-delay:-2.3s}
-@keyframes frisson{from{rotate:-7deg}to{rotate:7deg}}
-@media (prefers-reduced-motion:reduce){.couronne use{animation:none}}
+main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column}
+.tete{position:relative;width:100%;max-width:1240px;margin:0 auto;padding:0 calc(var(--pad) + 4px) 26px;min-height:calc(var(--hb) - var(--h-top) - 40px);
+  display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:var(--encre-ban)}
+.tete h1{font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.035em;font-weight:700}
+.tete .mono{color:color-mix(in srgb,var(--encre-ban) 70%,transparent)}
+.tete .vh{margin:0;align-items:flex-end}
+.tete .retour{color:color-mix(in srgb,var(--encre-ban) 75%,transparent);margin:0}
+.tete .retour:hover{color:var(--encre-ban)}
+.pied{position:relative;z-index:1;width:100%;max-width:1240px;margin:0 auto;background:var(--feuille)}
+
+/* petite feuille devant les intitulés de section */
+.lbl::before,.sec>h3::before{content:"";display:inline-block;width:8px;height:12px;margin-right:9px;border-radius:0 100% 0 100%;rotate:35deg;vertical-align:-1px;
+  background:linear-gradient(135deg,var(--f-or),var(--accent) 60%,var(--f-corail))}
+
+/* boutons (le « Bouton d'exemple » de Discord : taupe, coins doux) ; .vif pour l'action principale */
+.btn-cv,.btn-jeu,.ferme-jeu,.lien-s,.video,.bouton{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:11px;border:0;
+  background:var(--taupe);color:#fff;font:600 14px/1.2 var(--texte-f);text-decoration:none;cursor:pointer;transition:transform .3s var(--ease),filter .2s,box-shadow .3s var(--ease)}
+.btn-cv:hover,.btn-jeu:hover,.ferme-jeu:hover,.lien-s:hover,.video:hover,.bouton:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 12px 22px -14px #000b}
+.btn-cv,.btn-jeu,.bouton.vif{background:linear-gradient(135deg,#ffb52e,#ff6a1a 58%,#ff5a6e);color:var(--sur-accent)}
+.btn-cv:active,.btn-jeu:active,.ferme-jeu:active,.lien-s:active,.bouton:active{transform:translateY(0) scale(.98)}
+
+/* pastilles */
+.pil{background:var(--surface);border-color:var(--ligne);transition:border-color .2s,transform .3s var(--ease)}
+a.pil:hover{border-color:var(--accent);transform:translateY(-1px)}
+.pil.dispo::before{background:#3fc79a;box-shadow:0 0 0 4px color-mix(in srgb,#3fc79a 25%,transparent)}
+.filt button{background:var(--surface);border-color:var(--ligne)}
+
+/* cartes : des panneaux posés sur la feuille ; au survol elles se lèvent et un brin de feuilles se glisse dans le coin */
+.carte,.rang{position:relative;background:var(--surface);border:1px solid var(--ligne);border-radius:22px;padding:10px 10px 18px;
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease),border-color .3s}
+.carte .ap,.rang .ap{border-radius:14px;border:0}
+.carte h2,.carte>p{padding:0 8px}
+.carte:hover,.rang:hover{transform:translateY(-4px);box-shadow:var(--ombre);border-color:color-mix(in srgb,var(--c,var(--accent)) 55%,var(--ligne))}
+a:hover>.ap,.carte:hover .ap,.rang:hover .ap,.mini:hover .ap{transform:none;box-shadow:none}
+.carte::after,.rang::after{content:"";position:absolute;z-index:2;right:-16px;top:-22px;width:74px;height:74px;pointer-events:none;
+  background:url(/deco/brin.svg) no-repeat center/contain;opacity:0;transform:rotate(-40deg) scale(.5);transform-origin:20% 90%;transition:opacity .3s,transform .6s cubic-bezier(.2,1.4,.4,1)}
+.carte:hover::after,.rang:hover::after{opacity:1;transform:none}
+.rang{border-bottom:1px solid var(--ligne);padding:12px;margin-bottom:18px;gap:clamp(18px,3vw,40px)}
+.rang .corps-r{padding:6px 10px 6px 0}
+.mini{border-bottom:0;border-radius:16px;padding:12px;margin:0 -12px;transition:background .3s}
+.mini:hover{background:var(--surface)}
+details.arch summary{border-bottom:0}
+.fiche{border-radius:20px;background:var(--surface);box-shadow:var(--ombre)}
+.moment,.fav,.ne{border-radius:18px;background:var(--surface)}
+
+/* lignes (activité, contact) : au survol, une plaque se déroule comme la « Brise automnale » de Discord */
+.fil a,.ct a{position:relative;border-radius:14px;padding-left:14px;padding-right:14px;
+  background:linear-gradient(90deg,var(--surface2),color-mix(in srgb,var(--surface2) 40%,transparent)) no-repeat 0 0/0% 100%;transition:background-size .55s var(--ease)}
+.fil li,.ct a{border-bottom:0}
+.fil a:hover,.ct a:hover{background-size:100% 100%}
+.fil a::after,.ct a::after{content:"";position:absolute;right:-10px;top:50%;width:66px;height:66px;margin-top:-40px;pointer-events:none;
+  background:url(/deco/brin.svg) no-repeat center/contain;opacity:0;transform:translateX(-14px) rotate(-30deg) scale(.6);transition:opacity .3s,transform .55s cubic-bezier(.2,1.3,.4,1)}
+.fil a:hover::after,.ct a:hover::after{opacity:1;transform:none}
+.ct a:hover span{transform:translateX(-40px)}
+.fil a:hover i{opacity:0}
+
+/* parcours : l'étape en cours bat doucement */
+.tl li.k .p i{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent);animation:pouls 2.4s var(--ease) infinite}
+@keyframes pouls{70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.pas-nav{top:var(--h-top);background:color-mix(in srgb,var(--feuille) 88%,transparent);margin-left:calc(-1 * var(--pad));margin-right:calc(-1 * var(--pad))}
+
+/* accueil : photo ronde qui chevauche la bannière, couronne de feuilles, pastille de disponibilité */
+.idn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 30px;align-items:end;margin:calc(-1 * clamp(80px,9vw,112px)) 0 48px}
+.av-cadre{position:relative;width:var(--av,156px);height:var(--av,156px)}
+.av{width:100%;height:100%;border-radius:50%;border:6px solid var(--feuille);background:var(--surface2);box-shadow:var(--ombre)}
+.couronne{position:absolute;left:calc(-1 * var(--marge));top:calc(-1 * var(--marge));width:calc(100% + 2 * var(--marge));height:auto;pointer-events:none;overflow:visible}
+.av-statut{position:absolute;right:10px;bottom:12px;width:28px;height:28px;border-radius:50%;background:#3fc79a;border:5px solid var(--feuille)}
+.idn-nom{padding-bottom:10px}
+.idn h1{margin-bottom:6px}
+.idn-plus{grid-column:1/-1;max-width:70ch}
+
+/* fenêtre d'un jeu : comme un profil Discord — bannière (la jaquette floutée), vignette qui la chevauche, puis le texte */
+dialog.jeu{width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 28px);display:block;padding:0;border:0;border-radius:24px;overflow:auto;color:var(--texte);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--feuille),#fff 5%),var(--feuille));box-shadow:0 0 0 1px var(--ligne),0 50px 90px -40px #000}
+dialog.jeu:not([open]){display:none}
+dialog.jeu::backdrop{background:light-dark(#3a1a2a99,#07030acc);backdrop-filter:blur(8px) saturate(1.2)}
+.jeu-ban{position:relative;height:150px;overflow:hidden;background:var(--ban)}
+.jeu-ban>img{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);max-width:none;object-fit:cover;filter:blur(22px) saturate(1.5);opacity:.9}
+.jeu-ban .bouquet{right:0;top:0;width:300px}
+dialog.jeu[open] .jeu-ban .bouquet{animation:deplie 1s cubic-bezier(.2,1.25,.4,1) .2s both}
+@keyframes deplie{from{opacity:0;transform:rotate(-34deg) scale(.35)}}
+.jeu-jaq{position:relative;z-index:1;width:124px;aspect-ratio:3/4;margin:-92px 0 0 22px;border-radius:16px;overflow:hidden;border:5px solid var(--feuille);
+  background:var(--surface2);box-shadow:var(--ombre);display:grid;place-items:center;font-family:var(--titre);font-size:44px;color:var(--pale)}
+.jeu-corps{padding:14px 24px 24px;gap:12px}
+.jeu-corps h3{font-size:30px}
+.jeu-actions{margin-top:6px;padding-top:0}
+@media (max-width:560px){dialog.jeu{grid-template-columns:none}.jeu-jaq{aspect-ratio:3/4}}
+
+/* galerie : la photo s'ouvre en grand dans la page */
+dialog.photo{padding:0;border:0;background:none;max-width:min(1200px,94vw);max-height:92dvh;overflow:visible}
+dialog.photo::backdrop{background:light-dark(#2a1020cc,#07030ae6);backdrop-filter:blur(10px)}
+dialog.photo img{max-height:86dvh;width:auto;border-radius:16px;box-shadow:0 40px 90px -30px #000}
+dialog.photo figcaption{color:#f8eef2;font-size:14px;margin-top:10px;text-align:center}
+dialog.photo[open]{animation:photo-in .5s var(--ease)}
+@keyframes photo-in{from{opacity:0;transform:scale(.94) rotate(-1deg)}}
+
+@media(max-width:720px){
+  :root{--hb:190px}html[data-ban=haute]{--hb:250px}
+  .page{border-radius:22px 22px 0 0}
+  .ban-droite{width:92vw}.ban-gauche{width:44vw}
+  .idn{grid-template-columns:1fr;margin-top:-76px;--av:120px}
+  .av-cadre{margin-left:22px}
+  .tete h1{font-size:clamp(34px,10vw,48px)}
+}
+@media(prefers-reduced-motion:reduce){.ban-brise,.rafale .bouquet{animation:none}.vol{display:none}}
+.pj-tete{display:grid;gap:8px;justify-items:start}
+.pj-tete h1{font-size:clamp(40px,6vw,76px);line-height:.95;letter-spacing:-.035em;color:var(--encre-ban)}
+.pj-tete h1 small{color:color-mix(in srgb,var(--encre-ban) 72%,transparent)}
+.pj .acc{margin-top:0}
+.selection .mot{margin-top:0}
+
+/* onglets : une pilule givrée posée sur la bannière ; l'onglet actif est une pastille qui glisse d'un onglet à l'autre */
+.top .onglets{padding:4px;gap:2px;border-radius:999px;background:var(--pilule);backdrop-filter:blur(12px) saturate(1.4);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--encre) 12%,transparent)}
+.onglet{padding:7px 15px;border-radius:999px;isolation:isolate}
+.onglet .ind{inset:0;height:auto;border-radius:999px;z-index:-1;background:color-mix(in srgb,var(--encre) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--encre) 18%,transparent)}
+.onglet[aria-current]{font-weight:600}
+.reglages-top .theme,.reglages-top .langue{background:var(--pilule);backdrop-filter:blur(12px);border-color:color-mix(in srgb,var(--encre) 14%,transparent)}

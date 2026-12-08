@@ -35,8 +35,8 @@ for (const p of projets.filter((x) => (x.tags ?? []).includes('trophee-nsi'))) {
 lignes.sort((a, b) => b.tri.localeCompare(a.tri));
 ---
 <Base titre={t('Parcours')} onglet="parcours">
+  <h1 slot="tete">{t('Parcours')}</h1>
   <div class="page">
-    <div class="vh"><h1>{t('Parcours')}</h1></div>
     <ol class="tl">
       {lignes.map((l, i) => (
         <li class:list={['st', { k: l.actuel }]} style={`--i:${i}`}>

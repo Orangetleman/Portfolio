@@ -13,11 +13,11 @@ const { s } = Astro.props;
 const choisis = s.fiches.map(projet).filter(Boolean);
 ---
 <Base titre={s.titre} prive>
+  <div class="vh" slot="tete">
+    <h1>{s.titre}</h1>
+    <span class="mono">{pluriel(choisis.length, 'projet')}</span>
+  </div>
   <div class="page selection">
-    <div class="vh">
-      <h1>{s.titre}</h1>
-      <span class="mono">{pluriel(choisis.length, 'projet')}</span>
-    </div>
     {s.message && <p class="mot">{s.message}</p>}
     <div class="liste-projets">
       {choisis.map((p: any, i: number) => <Projet p={p} forme="rang" i={i} />)}

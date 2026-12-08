@@ -1,0 +1,45 @@
+---
+// Couronne de feuilles autour de la photo ronde de l'accueil : deux brins qui épousent le cercle
+// (en bas à gauche, en haut à droite), feuilles posées dans le sens du cercle, qui frémissent.
+import { feuille, hasard, TEINTES, type Teinte, type Forme } from '../lib/feuilles';
+
+interface Props { taille: number }
+const { taille } = Astro.props;
+const R = taille / 2, C = R + 40; // boîte : la photo plus 40 px de marge tout autour
+const h = hasard(7);
+const brin = (de: number, a: number, n: number, sens: 1 | -1, teintes: Teinte[]) => Array.from({ length: n }, (_, i) => {
+  const deg = de + ((a - de) * i) / (n - 1);
+  const rad = (deg * Math.PI) / 180;
+  const milieu = 1 - Math.abs((i / (n - 1)) * 2 - 1); // plus grandes au milieu du brin
+  const L = 24 + milieu * 30 + h() * 8;
+  const forme: Forme = (['plume', 'dent', 'lisse'] as const)[i % 3];
+  const teinte = teintes[i % teintes.length];
+  // feuille posée sur le cercle, pointe dans le sens du brin, légèrement ouverte vers l'extérieur
+  const rot = deg + (sens > 0 ? 180 : 0) + sens * (18 + h() * 22);
+  return { x: C + (R + 3) * Math.cos(rad), y: C + (R + 3) * Math.sin(rad), rot, t: feuille({ longueur: L, largeur: L * 0.3, courbe: 0.15 * sens, forme, graine: i + de }), L, c: TEINTES[teinte], dur: 3.4 + (i % 4) * 0.7, amp: 4 + (i % 3) * 2 };
+});
+const feuilles = [
+  ...brin(96, 212, 11, 1, ['feu', 'ciel', 'braise', 'or', 'lilas', 'givre']),
+  ...brin(284, 350, 6, -1, ['lilas', 'feu', 'givre', 'ciel', 'or']),
+];
+---
+<svg class="couronne" viewBox={`0 0 ${C * 2} ${C * 2}`} width={C * 2} height={C * 2} style={`--marge:${C - R}px`} aria-hidden="true" focusable="false">
+  <defs>
+    {feuilles.map((f, i) => (
+      <linearGradient id={`cour-${i}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={-f.L}>
+        <stop offset="0" stop-color={f.c[0]} /><stop offset=".55" stop-color={f.c[1]} /><stop offset="1" stop-color={f.c[2]} />
+      </linearGradient>
+    ))}
+  </defs>
+  {feuilles.map((f, i) => (
+    <g transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${f.rot.toFixed(1)})`}>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" additive="sum" dur={`${f.dur}s`} begin={`${-i * 0.6}s`} repeatCount="indefinite"
+          values={`0;${f.amp};${-f.amp * 0.5};0`} keyTimes="0;.4;.75;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" />
+        <path d={f.t.contour} fill={`url(#cour-${i})`} />
+        <path d={f.t.moitie} fill="#fff" opacity=".22" />
+        <path d={f.t.axe} fill="none" stroke={f.c[2]} stroke-opacity=".6" stroke-width=".8" />
+      </g>
+    </g>
+  ))}
+</svg>
